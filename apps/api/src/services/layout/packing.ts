@@ -44,6 +44,26 @@ export function shelveBoxes(boxes: readonly Box[], gap: number): Box | null {
 	return packed;
 }
 
+/** Single shapes in one row, or in one column with their middles lined up. */
+export function lineUpItems(items: readonly Item[], gap: number, way: 'row' | 'column'): Box {
+	const box: Box = { width: 0, height: 0, places: [] };
+	const widest = Math.max(0, ...items.map(({ rect }) => rect.width));
+	for (const [index, item] of items.entries()) {
+		const { width, height } = item.rect;
+		const before = index === 0 ? 0 : gap;
+		if (way === 'row') {
+			box.places.push({ item, at: { x: box.width + before, y: 0 } });
+			box.width += before + width;
+			box.height = Math.max(box.height, height);
+		} else {
+			box.places.push({ item, at: { x: (widest - width) / 2, y: box.height + before } });
+			box.width = widest;
+			box.height += before + height;
+		}
+	}
+	return box;
+}
+
 /** Single shapes in rows and columns. */
 export function gridItems(items: readonly Item[], gap: number): Box | null {
 	if (items.length === 0) return null;
