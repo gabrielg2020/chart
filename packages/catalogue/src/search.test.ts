@@ -58,6 +58,7 @@ describe('searchShapes', () => {
 		['s3 bucket', 'aws.res.s3-bucket'],
 		['server', 'aws.res.server'],
 		['event bus', 'aws.eventbridge'],
+		['server api', 'aws.api-gateway'],
 	])('understands the longer or stricter name %s', (query, id) => {
 		expect(firstIds(query)).toEqual([id]);
 	});
@@ -81,6 +82,20 @@ describe('searchShapes', () => {
 		['vector search', 'aws.opensearch'],
 	])('has %s in the first results as %s too', (query, id) => {
 		expect(firstIds(query, 8)).toContain(id);
+	});
+
+	it('leaves out shapes with only part of a finished word, when others have all of it', () => {
+		const idsFor = (query: string, wholeWords: boolean): string[] =>
+			searchShapes(query, { wholeWords, limit: 20 }).map((shape) => shape.id);
+		expect(idsFor('note', true)).toContain('general.note');
+		expect(idsFor('note', true)).not.toContain('aws.sagemaker-ai');
+		expect(idsFor('note', false)).toContain('aws.sagemaker-ai');
+		// Someone may still be typing CloudFront.
+		expect(idsFor('cloudf', false)).toContain('aws.cloudfront');
+		expect(idsFor('cloudf', true)).toEqual(idsFor('cloudf', false));
+		// A plural is the same word, and several words narrow a search down enough by themselves.
+		expect(idsFor('log', true)).toContain('aws.res.logs');
+		expect(idsFor('event stream', true)).toEqual(idsFor('event stream', false));
 	});
 
 	it('forgives one slip in a long word', () => {

@@ -4,6 +4,11 @@ export interface ShapeSearchOptions {
 	provider?: Provider;
 	kind?: ShapeDefinition['kind'];
 	limit?: number;
+	/**
+	 * For a query that is finished, not one still being typed. A single word then leaves out shapes
+	 * that only have part of it, such as a notebook for `note`, when others have all of it.
+	 */
+	wholeWords?: boolean;
 }
 
 /** Everything a shape can be found by, worked out once for each shape. */
@@ -101,6 +106,14 @@ function scoreTerm(term: string, entry: SearchEntry): number {
 	return entry.category.some((word) => word.startsWith(term)) ? 10 : 0;
 }
 
+/** Whether the shape has this word itself, or its plural, rather than one that starts with it. */
+function hasWord(term: string, { name, slug, keywords }: SearchEntry): boolean {
+	const forms = [term, `${term}s`, `${term}es`];
+	return [name, slug, ...keywords].some(
+		(known) => forms.includes(known.joined) || known.words.some((word) => forms.includes(word)),
+	);
+}
+
 interface Query {
 	terms: string[];
 	phrases: Phrase[];
@@ -193,6 +206,11 @@ export function searchShapeList(
 		if (matches.length === 0 && corrected.terms.length > 1) {
 			matches = rank(candidates, corrected, Math.ceil(corrected.terms.length / 2));
 		}
+	}
+	const [word, ...others] = wanted.terms as [string, ...string[]];
+	if (options.wholeWords && others.length === 0) {
+		const whole = matches.filter((shape) => hasWord(word, entryFor(shape)));
+		if (whole.length > 0) matches = whole;
 	}
 	return matches.slice(0, options.limit);
 }
