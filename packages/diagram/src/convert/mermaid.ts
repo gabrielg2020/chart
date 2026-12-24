@@ -1,5 +1,5 @@
 import { isContainerShape } from '@chart/catalogue';
-import { nodeSizeForText } from '../geometry/textFit.ts';
+import { newNodeSizeForText } from '../geometry/textFit.ts';
 import {
 	createDocument,
 	createEdge,
@@ -198,7 +198,7 @@ function gatherStyle(
 }
 
 function fitted(node: ChartNode): ChartNode {
-	return { ...node, ...nodeSizeForText(node) };
+	return { ...node, ...newNodeSizeForText(node) };
 }
 
 class FlowPageBuilder {

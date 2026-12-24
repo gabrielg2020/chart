@@ -15,6 +15,7 @@ import {
 	moveElements,
 	type NodePatch,
 	newId,
+	newNodeSizeForText,
 	nodeEndpoint,
 	nodeSizeForText,
 	type Page,
@@ -137,7 +138,9 @@ class PageEditor {
 			style: withoutNulls(toStyle(style ?? {}) ?? {}),
 			properties: withoutNulls(properties ?? {}),
 		});
-		const fitted = nodeSizeForText(node);
+		// With a place of its own it keeps the usual width, or it could end up on top of a neighbour.
+		const mayBeWider = x === undefined && shape.width === undefined;
+		const fitted = mayBeWider ? newNodeSizeForText(node) : nodeSizeForText(node);
 		node.width = shape.width ?? fitted.width;
 		node.height = shape.height ?? fitted.height;
 		this.page = { ...this.page, nodes: { ...this.page.nodes, [id]: node } };
