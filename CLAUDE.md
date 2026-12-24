@@ -60,4 +60,4 @@ Inside the editor, `state/sync.ts` keeps the open chart equal to the server's, `
 - Errors are custom classes with `code` and, where someone will read it, `userMessage`.
 - Comments only for a reason the code cannot show.
 - npm blocks install scripts here, and nothing needs them.
-- Commits and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org), such as `fix: keep pages in place`, with no AI co-author trailer.
+- Commits and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org), such as `fix: keep pages in place`. AI co-author trailers are welcome.
