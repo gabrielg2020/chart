@@ -176,7 +176,7 @@ export function createMcpEndpoint(options: McpEndpointOptions): McpEndpoint {
 
 	const handler = createMcpHandler(({ authInfo }) => {
 		const server = new McpServer(
-			{ name: 'chart', title: 'Chart', version: '0.1.0' },
+			{ name: 'chart', title: 'Chart', version: '0.1.0' }, // x-release-please-version
 			{ instructions: Instructions },
 		);
 		const createContext = (signal: AbortSignal): ToolContext => ({

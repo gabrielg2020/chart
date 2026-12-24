@@ -79,3 +79,7 @@ The code is under the [MIT licence](LICENSE). These parts are not covered by it:
 - **IBM Plex Sans** is under the [SIL Open Font License](packages/diagram/fonts/LICENSE.txt).
 
 Chart is not made, sponsored or endorsed by any of those companies.
+
+---
+
+Built with 💻 by 🤖 + Gabriel Guimaraes
