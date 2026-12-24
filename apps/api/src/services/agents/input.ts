@@ -1,9 +1,10 @@
 import {
-	ColourSchema,
+	type Colour,
 	IdSchema,
 	Limits,
 	LinkSchema,
 	Markers,
+	PaletteNames,
 	RoutingStyles,
 	Sides,
 	StrokeStyles,
@@ -12,11 +13,20 @@ import { z } from 'zod';
 
 /** Friendlier than the stored model: most fields can be left out and American spelling is understood. */
 
-const colour = ColourSchema.nullable()
-	.optional()
-	.describe(
-		'default, grey, red, orange, yellow, green, teal, blue, purple, pink, none, or #rrggbb. Null goes back to the default',
-	);
+/**
+ * What an agent is told about each field is in its context for as long as it works, and there are ten
+ * colours in edit_chart alone. One pattern says what `ColourSchema` does in a third of the space.
+ */
+const colour = z
+	.string()
+	.regex(
+		new RegExp(`^(${PaletteNames.join('|')}|none|#[0-9a-fA-F]{6})$`),
+		`Use ${PaletteNames.join(', ')}, none, or a colour such as #1a2b3c`,
+	)
+	.transform((value) => value as Colour)
+	.nullable()
+	.optional();
+const styleHint = 'Null puts a field back to its default';
 const opacity = z.number().min(0).max(1).nullable().optional();
 
 const shapeStyleFields = {
@@ -87,12 +97,12 @@ export const ShapeChangeSchema = z.strictObject({
 	x: coordinate
 		.optional()
 		.describe(
-			'Left edge, on the page. Moving a container moves everything inside it. To place something inside it as well, list that after the container: its own x and y are final',
+			'Left edge, on the page. A container takes what is inside along. To place something in it as well, list that after the container',
 		),
 	y: coordinate.optional(),
 	width: size.optional(),
 	height: size.optional(),
-	style: ShapeStyleInputSchema.optional(),
+	style: ShapeStyleInputSchema.optional().describe(styleHint),
 	notes: notes.optional(),
 	link: LinkSchema.nullable().optional(),
 	properties: properties.optional().describe('Merged with what is there. Null removes one'),
@@ -109,7 +119,7 @@ const lineFields = {
 		.nullable()
 		.optional()
 		.describe(
-			'Where the text sits along the line, from 0 at the start to 1 at the end. Leave out to have a clear place found',
+			'Place of the text, from 0 at the start to 1 at the end. Leave out to have a clear one found',
 		),
 	fromSide: side.optional().describe('Leave out unless a line must use a certain side'),
 	toSide: side.optional(),
@@ -136,6 +146,7 @@ export const LineChangeSchema = z.strictObject({
 	from: IdSchema.optional(),
 	to: IdSchema.optional(),
 	...lineFields,
+	style: LineStyleInputSchema.optional().describe(styleHint),
 	link: LinkSchema.nullable().optional(),
 	resetRoute: z
 		.boolean()
