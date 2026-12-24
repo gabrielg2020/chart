@@ -1,6 +1,7 @@
 import {
 	type ChartEdge,
 	type ChartNode,
+	ColourSchema,
 	createEdge,
 	createPage,
 	Limits,
@@ -8,12 +9,13 @@ import {
 	nodeOuterRect,
 	type Page,
 	PageSchema,
+	PaletteNames,
 	patchEdges,
 	rectContainsRect,
 	rectsOverlap,
 } from '@chart/diagram';
 import { describe, expect, it } from 'vitest';
-import { PageEditSchema } from './input.ts';
+import { PageEditSchema, ShapeStyleInputSchema } from './input.ts';
 import { checkPage } from './pageCheck.ts';
 import { editPage, PageEditError, type PageEditResult } from './pageEdit.ts';
 
@@ -108,6 +110,28 @@ describe('editPage', () => {
 		expect(
 			PageEditSchema.safeParse({ addShapes: [{ shape: 'aws.sqs', colour: 'red' }] }).success,
 		).toBe(false);
+	});
+
+	it('takes the same colours as a chart can hold', () => {
+		const tried = [
+			...PaletteNames,
+			'none',
+			'#1a2B3c',
+			'gray',
+			'Red',
+			'red ',
+			'#fff',
+			'#12345g',
+			'',
+		];
+		for (const fill of tried) {
+			const { success } = ShapeStyleInputSchema.safeParse({ fill });
+			expect(success, fill).toBe(ColourSchema.safeParse(fill).success);
+		}
+		expect(ShapeStyleInputSchema.parse({ fill: null, stroke: 'red' })).toEqual({
+			fill: null,
+			stroke: 'red',
+		});
 	});
 
 	it('moves what is inside a container along with it', () => {

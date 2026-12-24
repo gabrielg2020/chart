@@ -311,6 +311,14 @@ describe('every tool', () => {
 			expect(tool.inputSchema.type, tool.name).toBe('object');
 		}
 	});
+
+	it('takes up little of the context of an agent that has them all', async () => {
+		const client = await connect('write');
+		const { tools } = await client.listTools();
+		const sizes = new Map(tools.map((tool) => [tool.name, JSON.stringify(tool).length]));
+		expect(sizes.get('edit_chart')).toBeLessThan(12_500);
+		expect(sizes.get('create_chart')).toBeLessThan(6_750);
+	});
 });
 
 describe('the instructions', () => {
