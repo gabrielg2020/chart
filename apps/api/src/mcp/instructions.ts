@@ -1,13 +1,14 @@
 /** Sent to every agent that connects, before it calls anything. */
-export const Instructions = `Chart is the owner's private diagram editor for AWS and Google Cloud architecture. What you make here is a real, editable chart they see live in their browser.
+export const Instructions = `Chart is the owner's private diagram editor. It has the official AWS and Google Cloud shapes, and it suits flowcharts, processes and other diagrams of boxes and lines just as well. What you make here is a real, editable chart they see live in their browser.
 
 Making a chart:
 1. Find shape ids with search_shapes, sending all your searches in one call.
-2. Call create_chart once with every shape and line. Give shapes short ids of your own, so lines can use them. Leave out positions.
+2. Call create_chart once with every shape and line. Give shapes short ids of your own, so lines can use them. Lines can have ids too, which helps if you change them later. Leave out positions.
 3. Look at the picture that comes back. Fix what is unclear with edit_chart, or look closer with view_chart.
 
 What makes a good chart here:
-- Use the real service shapes. Label a service on the first line and name the resource on the second: "Lambda\\norders-api".
+- For a flowchart, use general.process for steps and general.decision for questions, and label the lines that leave a question "yes" and "no".
+- For architecture, use the real service shapes. Label a service on the first line and name the resource on the second: "Lambda\\norders-api".
 - Show where things live with containers: aws.region, aws.vpc and aws.public-subnet, or gcp.project and gcp.region. Put shapes in them with "inside".
 - Label a line with what happens on it, in a word or two: "reads", "HTTPS", "on upload". Dashed lines suit supporting links such as certificates and permissions.
 - Leave colours alone unless they mean something. Service icons already carry their official colours.

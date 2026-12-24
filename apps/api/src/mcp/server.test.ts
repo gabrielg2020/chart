@@ -1,3 +1,4 @@
+import { findShape } from '@chart/catalogue';
 import type { Chart, ChartEvent } from '@chart/contract';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +10,7 @@ import { DefaultAssetPaths } from '../services/render.ts';
 import { openTestDatabase } from '../testing/database.ts';
 import { TestPublicUrl } from '../testing/fixtures.ts';
 import { Logger } from '../utils/logger.ts';
+import { Instructions } from './instructions.ts';
 import { createMcpEndpoint, type McpEndpoint } from './server.ts';
 import { Tools } from './tools/index.ts';
 
@@ -210,6 +212,22 @@ describe('making and changing charts', () => {
 		expect(text).toContain('reads | api -> db | "reads"');
 	});
 
+	it('says which line each new id belongs to, so one can be changed without reading the chart', async () => {
+		const client = await connect('write');
+		const created = await call(client, 'create_chart', { ...sample, picture: false });
+		expect(created.text).toMatch(/Added 2 lines: \S+: user -> api; reads: api -> db\./);
+		const chartId = charts.list({})[0]?.id;
+		const [, id] = created.text.match(/(\S+): user -> api/) ?? [];
+		const edited = await call(client, 'edit_chart', {
+			chartId,
+			updateLines: [{ id, text: 'signs in' }],
+			addLines: [{ from: 'db', to: 'user', fromSide: 'top' }],
+			picture: false,
+		});
+		expect(edited.isError, edited.text).toBe(false);
+		expect(edited.text).toMatch(/Added 1 line: \S+: db\.top -> user\./);
+	});
+
 	it('edits live, saves a version first and can be put back', async () => {
 		const client = await connect('write');
 		const owned = charts.create({ title: 'Mine', folder: null }, { kind: 'owner', name: 'You' });
@@ -292,5 +310,13 @@ describe('every tool', () => {
 			expect(tool.description?.length, tool.name).toBeGreaterThan(30);
 			expect(tool.inputSchema.type, tool.name).toBe('object');
 		}
+	});
+});
+
+describe('the instructions', () => {
+	it('only name shapes that exist', () => {
+		const named = Instructions.match(/\b(aws|gcp|general|brand)\.[a-z0-9-]+/g) ?? [];
+		expect(named).toContain('general.decision');
+		expect(named.filter((id) => !findShape(id))).toEqual([]);
 	});
 });

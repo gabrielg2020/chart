@@ -41,6 +41,10 @@ function describeEnd(endpoint: Endpoint): string {
 	return endpoint.side === 'auto' ? endpoint.nodeId : `${endpoint.nodeId}.${endpoint.side}`;
 }
 
+export function describeEnds({ source, target }: ChartEdge): string {
+	return `${describeEnd(source)} -> ${describeEnd(target)}`;
+}
+
 function describeEdge(edge: ChartEdge): string {
 	const { style, notes, link, locked, startMarker, endMarker, routing, waypoints, labelPosition } =
 		edge;
@@ -56,7 +60,7 @@ function describeEdge(edge: ChartEdge): string {
 		labelPosition,
 	});
 	const text = edge.text ? ` | ${quote(edge.text)}` : '';
-	return `${edge.id} | ${describeEnd(edge.source)} -> ${describeEnd(edge.target)}${text}${more}`;
+	return `${edge.id} | ${describeEnds(edge)}${text}${more}`;
 }
 
 function byPosition(a: ChartNode, b: ChartNode): number {
