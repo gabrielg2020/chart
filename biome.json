@@ -12,7 +12,9 @@
 			"!**/dist",
 			"!**/generated",
 			"!**/icons",
-			"!package-lock.json"
+			"!package-lock.json",
+			"!CHANGELOG.md",
+			"!.release-please-manifest.json"
 		]
 	},
 	"formatter": {

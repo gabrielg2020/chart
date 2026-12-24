@@ -36,7 +36,9 @@ Inside the editor, `state/sync.ts` keeps the open chart equal to the server's, `
 ## CI and releases
 
 - Every pull request runs `Checks`, `Browser tests` and `Image` from `.github/workflows/ci.yml`. The rules on `main` ask for them by those names.
-- Publishing a GitHub release tagged like `v1.2.3` pushes the image to `ghcr.io/<owner>/<repo>` as `1.2.3`, `1.2` and `latest`. A pre-release only gets its own version.
+- release-please keeps a pull request open with the next version and changelog, worked out from the commits on `main`. Merging it makes the GitHub release. Its checks wait for "Approve workflows to run", because the built-in token cannot start them.
+- A release tagged like `v1.2.3` pushes the image to `ghcr.io/<owner>/<repo>` as `1.2.3`, `1.2` and `latest`. A pre-release only gets its own version.
+- The version of the product is the one in the root `package.json`. The workspaces are never published and stay at 0.1.0.
 - Actions are pinned by commit, with the version in a comment.
 
 ## Rules that are easy to break
