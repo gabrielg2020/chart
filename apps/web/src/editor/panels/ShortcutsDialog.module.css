@@ -1,0 +1,39 @@
+.groups {
+	columns: 2 240px;
+	column-gap: var(--space-6);
+}
+
+.groups section {
+	margin-bottom: var(--space-5);
+	break-inside: avoid;
+}
+
+.groups dl {
+	margin: var(--space-1) 0 0;
+}
+
+.shortcut {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-3);
+	min-height: 28px;
+}
+
+.shortcut + .shortcut {
+	border-top: 1px solid var(--line);
+}
+
+.shortcut dt {
+	color: var(--ink-soft);
+}
+
+.shortcut dd {
+	margin: 0;
+}
+
+.shortcut kbd {
+	font: inherit;
+	font-size: var(--text-small);
+	white-space: nowrap;
+}

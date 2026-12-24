@@ -1,0 +1,27 @@
+.message {
+	display: grid;
+	gap: var(--space-2);
+	max-width: 46ch;
+	padding: var(--space-6) 0;
+}
+
+.wholePage {
+	align-content: center;
+	min-height: 80dvh;
+	margin-inline: auto;
+	padding: var(--space-5);
+}
+
+.text {
+	display: grid;
+	gap: var(--space-2);
+	color: var(--ink-soft);
+	overflow-wrap: anywhere;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+	margin-top: var(--space-2);
+}

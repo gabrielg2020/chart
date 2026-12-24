@@ -1,0 +1,20 @@
+{
+	"name": "@chart/diagram",
+	"version": "0.1.0",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"exports": "./src/index.ts",
+	"scripts": {
+		"build:metrics": "tsx scripts/buildMetrics.ts",
+		"typecheck": "tsc -p tsconfig.json",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@chart/catalogue": "^0.1.0",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"fontkit": "^3.1.1"
+	}
+}

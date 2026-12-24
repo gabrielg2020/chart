@@ -1,0 +1,18 @@
+.canvas {
+	display: grid;
+	place-items: center;
+	height: 100dvh;
+	background: var(--canvas);
+}
+
+.note {
+	color: var(--ink-soft);
+	/* Most charts open before anyone could read this. */
+	animation: appear 0ms 500ms both;
+}
+
+@keyframes appear {
+	from {
+		opacity: 0;
+	}
+}

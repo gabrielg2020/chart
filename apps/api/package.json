@@ -1,0 +1,37 @@
+{
+	"name": "@chart/api",
+	"version": "0.1.0",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"scripts": {
+		"dev": "tsx watch src/index.ts",
+		"build": "esbuild src/index.ts src/setPassword.ts src/backup.ts src/pictureWorker.ts src/layoutWorker.ts --bundle --platform=node --target=node24 --format=esm --outdir=dist --sourcemap --external:better-sqlite3 --external:pino --external:@resvg/resvg-js --external:elkjs --banner:js=\"import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\"",
+		"start": "node dist/index.js",
+		"set-password": "tsx src/setPassword.ts",
+		"backup": "tsx src/backup.ts",
+		"typecheck": "tsc -p tsconfig.json",
+		"test": "vitest run",
+		"db:generate": "drizzle-kit generate"
+	},
+	"dependencies": {
+		"@chart/catalogue": "^0.1.0",
+		"@chart/contract": "^0.1.0",
+		"@chart/diagram": "^0.1.0",
+		"@hono/node-server": "^2.2.0",
+		"@modelcontextprotocol/server": "^2.6.0",
+		"@resvg/resvg-js": "^2.6.2",
+		"better-sqlite3": "^13.2.0",
+		"dotenv": "^18.0.10",
+		"drizzle-orm": "^0.45.4",
+		"elkjs": "^0.12.2",
+		"hono": "^5.0.5",
+		"pino": "^10.4.0",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@modelcontextprotocol/client": "^2.6.0",
+		"@types/better-sqlite3": "^9.6.0",
+		"drizzle-kit": "^0.31.11"
+	}
+}

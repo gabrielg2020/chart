@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+	<title>Chart</title>
+	<style>
+		.shape { fill: #1b57d0 }
+		.line { stroke: #1b57d0 }
+		@media (prefers-color-scheme: dark) {
+			.shape { fill: #7aa5ff }
+			.line { stroke: #7aa5ff }
+		}
+	</style>
+	<path class="line" d="M9 14v6.5a3 3 0 0 0 3 3h7" fill="none" stroke-width="3" />
+	<rect class="shape" x="2" y="3" width="14" height="11" rx="2.5" />
+	<circle class="shape" cx="24" cy="23.5" r="6" />
+</svg>

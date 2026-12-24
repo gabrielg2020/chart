@@ -1,0 +1,11 @@
+.popover {
+	position: fixed;
+	z-index: 50;
+	max-width: calc(100vw - var(--space-4));
+	max-height: calc(100dvh - var(--space-4));
+	overflow: auto;
+	border-radius: var(--radius);
+	background: var(--raised);
+	box-shadow: var(--shadow-popover);
+	outline: 0;
+}

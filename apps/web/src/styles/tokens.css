@@ -1,0 +1,77 @@
+:root {
+	color-scheme: light dark;
+
+	/* Drafting paper by day, blueprint by night. */
+	--ground: light-dark(#e9edf3, #0a121f);
+	--surface: light-dark(#ffffff, #141f31);
+	--raised: light-dark(#ffffff, #1b2940);
+	--sunken: light-dark(#f1f4f8, #0e1828);
+	--hover: light-dark(#eef2f8, #20304a);
+	--line: light-dark(#d5dce6, #2a3a54);
+	--control-line: light-dark(#7f8da3, #6d7f9c);
+	--ink: light-dark(#16202e, #e7edf6);
+	--ink-soft: light-dark(#526077, #9babc4);
+
+	--accent: light-dark(#1b57d0, #7aa5ff);
+	--accent-hover: light-dark(#1546ab, #95b7ff);
+	--on-accent: light-dark(#ffffff, #0a1424);
+	--accent-soft: light-dark(#e2ebfd, #1d3157);
+	--danger: light-dark(#b3261e, #ff9d94);
+	--danger-soft: light-dark(#fbe6e4, #43201f);
+	--success: light-dark(#1b6e3c, #7fd39d);
+
+	/* Highlighter pen. Only ever marks what an agent has just changed. */
+	--marker: light-dark(#ffd84d, #e0b532);
+	--marker-ink: light-dark(#4a3800, #ffe28a);
+	--marker-soft: light-dark(#fff6d1, #3a3115);
+
+	/* Canvas. These match the theme colours in packages/diagram, which exports use. */
+	--canvas: light-dark(#ffffff, #0f1929);
+	--canvas-dot: light-dark(#ccd5e1, #2b3b56);
+
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 24px;
+	--space-6: 32px;
+	--space-7: 48px;
+
+	--radius-small: 4px;
+	--radius: 6px;
+	--radius-large: 10px;
+
+	--text-small: 0.75rem;
+	--text-body: 0.875rem;
+	--text-large: 1rem;
+	--text-title: 1.375rem;
+
+	--control: 32px;
+
+	--shadow-popover:
+		0 0 0 1px var(--line), 0 8px 24px light-dark(rgb(22 32 46 / 0.16), rgb(0 0 0 / 0.5));
+	--shadow-dialog:
+		0 0 0 1px var(--line), 0 24px 64px light-dark(rgb(22 32 46 / 0.28), rgb(0 0 0 / 0.6));
+
+	--quick: 110ms ease-out;
+}
+
+:root[data-theme="light"] {
+	color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+	color-scheme: dark;
+}
+
+@media (pointer: coarse) {
+	:root {
+		--control: 44px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--quick: 0ms;
+	}
+}

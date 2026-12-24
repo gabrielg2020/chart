@@ -1,0 +1,16 @@
+{
+	"name": "@chart/contract",
+	"version": "0.1.0",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"exports": "./src/index.ts",
+	"scripts": {
+		"typecheck": "tsc -p tsconfig.json",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@chart/diagram": "^0.1.0",
+		"zod": "^4.6.7"
+	}
+}

@@ -1,0 +1,27 @@
+.page {
+	display: grid;
+	grid-template-columns: 224px minmax(0, 1fr);
+	min-height: 100dvh;
+}
+
+.main {
+	padding: var(--space-4) var(--space-6) var(--space-7) var(--space-4);
+}
+
+.stale {
+	margin-bottom: var(--space-4);
+	padding: var(--space-2) var(--space-3);
+	border-radius: var(--radius);
+	background: var(--danger-soft);
+	color: var(--danger);
+}
+
+@media (max-width: 760px) {
+	.page {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.main {
+		padding: var(--space-3) var(--space-4) var(--space-7);
+	}
+}

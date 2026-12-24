@@ -1,0 +1,91 @@
+.choose {
+	display: grid;
+	gap: var(--space-5);
+}
+
+.files {
+	display: flex;
+	align-items: center;
+	gap: var(--space-4);
+}
+
+.files button {
+	flex: none;
+}
+
+@media (max-width: 480px) {
+	.files {
+		display: grid;
+		gap: var(--space-2);
+	}
+}
+
+.note {
+	font-size: var(--text-small);
+	color: var(--ink-soft);
+}
+
+.paste {
+	display: grid;
+	gap: var(--space-1);
+}
+
+.paste label {
+	font-weight: 500;
+}
+
+.text {
+	display: block;
+	width: 100%;
+	padding: var(--space-2) var(--space-3);
+	border: 1px solid var(--control-line);
+	border-radius: var(--radius);
+	background: var(--surface);
+	font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+	font-size: 0.8125rem;
+	resize: vertical;
+}
+
+@media (pointer: coarse) {
+	.text {
+		font-size: 1rem;
+	}
+}
+
+.text::placeholder {
+	color: var(--ink-soft);
+}
+
+.text:focus-visible {
+	border-color: var(--accent);
+	outline: 1px solid var(--accent);
+	outline-offset: 0;
+}
+
+.text[aria-invalid="true"] {
+	border-color: var(--danger);
+}
+
+.problem {
+	color: var(--danger);
+}
+
+.name {
+	overflow-wrap: anywhere;
+}
+
+.outcomes {
+	display: grid;
+	gap: var(--space-4);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.warnings {
+	display: grid;
+	gap: var(--space-1);
+	margin: var(--space-1) 0 0;
+	padding-inline-start: var(--space-5);
+	color: var(--ink-soft);
+}

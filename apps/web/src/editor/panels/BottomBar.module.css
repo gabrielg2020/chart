@@ -1,0 +1,36 @@
+.bar {
+	display: flex;
+	align-items: center;
+	height: 40px;
+	padding-inline-end: var(--space-1);
+	border-top: 1px solid var(--line);
+	background: var(--surface);
+}
+
+.zoom {
+	display: flex;
+	flex: none;
+	align-items: center;
+	padding-inline-start: var(--space-2);
+	border-inline-start: 1px solid var(--line);
+}
+
+.percent {
+	gap: 2px;
+	padding: 0 6px;
+	font-variant-numeric: tabular-nums;
+	font-weight: 400;
+}
+
+.zoom .percent {
+	min-width: 62px;
+}
+
+@media (max-width: 760px) {
+	.bar {
+		gap: var(--space-1);
+		height: auto;
+		min-height: 52px;
+		padding: 0 var(--space-2) env(safe-area-inset-bottom);
+	}
+}

@@ -1,0 +1,22 @@
+.agents {
+	display: grid;
+	gap: var(--space-5);
+}
+
+.part {
+	display: grid;
+	gap: var(--space-3);
+	min-width: 0;
+}
+
+.partHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-3);
+}
+
+.note {
+	max-width: 68ch;
+	color: var(--ink-soft);
+}

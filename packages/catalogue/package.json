@@ -1,0 +1,20 @@
+{
+	"name": "@chart/catalogue",
+	"version": "0.1.0",
+	"private": true,
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./icons/*": "./icons/*"
+	},
+	"scripts": {
+		"build:icons": "node scripts/buildIcons.ts",
+		"typecheck": "tsc -p tsconfig.json",
+		"test": "vitest run"
+	},
+	"devDependencies": {
+		"simple-icons": "^16.41.0",
+		"svgo": "^4.1.0"
+	}
+}

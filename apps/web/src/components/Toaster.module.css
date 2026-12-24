@@ -1,0 +1,30 @@
+.stack {
+	position: fixed;
+	z-index: 60;
+	bottom: var(--space-7);
+	left: 50%;
+	display: grid;
+	gap: var(--space-2);
+	width: max-content;
+	max-width: calc(100vw - var(--space-6));
+	transform: translateX(-50%);
+}
+
+.toast {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+	border-radius: var(--radius);
+	background: var(--raised);
+	box-shadow: var(--shadow-popover);
+}
+
+.toast[data-tone="problem"] {
+	background: var(--danger-soft);
+	color: var(--danger);
+}
+
+.message {
+	padding: var(--space-2) 0;
+}

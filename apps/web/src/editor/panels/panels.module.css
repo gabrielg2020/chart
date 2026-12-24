@@ -1,0 +1,74 @@
+/* Shared by the shape panel and the inspector: a column on a desk, a sheet on a phone. */
+.side {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+	background: var(--surface);
+}
+
+.left {
+	border-inline-end: 1px solid var(--line);
+}
+
+.right {
+	border-inline-start: 1px solid var(--line);
+}
+
+.side.left {
+	width: 240px;
+}
+
+.side.right {
+	width: 248px;
+}
+
+.rail {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-1);
+	width: calc(var(--control) + var(--space-3));
+	height: 100%;
+	padding-top: var(--space-2);
+	background: var(--surface);
+}
+
+@media (max-width: 760px) {
+	.side.left,
+	.side.right {
+		position: fixed;
+		z-index: 30;
+		inset: auto 0 0;
+		width: auto;
+		height: min(72dvh, 560px);
+		padding-bottom: env(safe-area-inset-bottom);
+		visibility: hidden;
+		border: 0;
+		border-radius: var(--radius-large) var(--radius-large) 0 0;
+		box-shadow: var(--shadow-popover);
+		transform: translateY(100%);
+		transition:
+			transform 200ms ease-out,
+			visibility 0s 200ms;
+	}
+
+	/* Short enough to see the shape being styled above it. */
+	.side.right {
+		height: min(52dvh, 440px);
+	}
+
+	.side[data-open="true"] {
+		visibility: visible;
+		transform: none;
+		transition: transform 200ms ease-out;
+	}
+}
+
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+	.side,
+	.side[data-open="true"] {
+		transition: none;
+	}
+}

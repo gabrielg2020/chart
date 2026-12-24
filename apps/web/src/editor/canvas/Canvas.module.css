@@ -1,0 +1,52 @@
+.canvas {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	background: var(--canvas);
+	outline: 0;
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.canvas[data-focus-ring]::after {
+	position: absolute;
+	inset: 0;
+	border: 2px solid var(--accent);
+	pointer-events: none;
+	content: "";
+}
+
+.grid {
+	position: absolute;
+	inset: 0;
+	background-image: radial-gradient(circle, var(--canvas-dot) 1px, transparent 1.4px);
+	pointer-events: none;
+}
+
+.drawing {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+/* The shape being dropped is drawn under the pointer, where it would take the drop itself. */
+.dropping {
+	pointer-events: none;
+}
+
+.hint {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	padding: var(--space-5);
+	color: var(--ink-soft);
+	font-size: var(--text-large);
+	text-align: center;
+	pointer-events: none;
+}

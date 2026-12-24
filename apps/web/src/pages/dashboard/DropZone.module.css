@@ -1,0 +1,22 @@
+.zone {
+	position: fixed;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	width: auto;
+	height: auto;
+	margin: 0;
+	padding: 0;
+	color: inherit;
+	border: 2px dashed var(--accent);
+	background: color-mix(in srgb, var(--accent-soft) 80%, transparent);
+	pointer-events: none;
+}
+
+.note {
+	padding: var(--space-3) var(--space-5);
+	border-radius: var(--radius);
+	background: var(--raised);
+	box-shadow: var(--shadow-popover);
+	font-weight: 600;
+}

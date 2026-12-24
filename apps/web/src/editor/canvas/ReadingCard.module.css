@@ -1,0 +1,62 @@
+.card {
+	position: absolute;
+	right: var(--space-3);
+	bottom: var(--space-3);
+	display: grid;
+	gap: var(--space-3);
+	width: min(320px, calc(100% - var(--space-5)));
+	max-height: min(50%, 420px);
+	padding: var(--space-4);
+	overflow-y: auto;
+	border-radius: var(--radius-large);
+	background: var(--raised);
+	box-shadow: var(--shadow-popover);
+	cursor: auto;
+	touch-action: pan-y;
+	user-select: text;
+	-webkit-user-select: text;
+}
+
+.title {
+	font-size: var(--text-body);
+}
+
+.notes {
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+
+.properties {
+	display: grid;
+	gap: var(--space-1);
+	margin: 0;
+	font-size: var(--text-small);
+}
+
+.properties > div {
+	display: grid;
+	grid-template-columns: 2fr 3fr;
+	gap: var(--space-2);
+}
+
+.properties dt {
+	color: var(--ink-soft);
+}
+
+.properties dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.link {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	min-width: 0;
+}
+
+.link span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

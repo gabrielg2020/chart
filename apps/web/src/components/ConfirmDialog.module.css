@@ -1,0 +1,8 @@
+.text {
+	overflow-wrap: anywhere;
+}
+
+.problem {
+	margin-top: var(--space-3);
+	color: var(--danger);
+}

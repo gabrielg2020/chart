@@ -1,0 +1,18 @@
+# Only what the image needs, so the database, backups and .env can never end up in one.
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!apps
+!packages
+
+**/node_modules
+**/dist
+**/.vite
+**/.vitest
+**/.env*
+**/*.log
+**/*.tsbuildinfo
+**/*.test.ts
+**/*.test.tsx
+**/Dockerfile

@@ -1,0 +1,170 @@
+.overlay {
+	fill: none;
+	stroke-linejoin: round;
+	pointer-events: none;
+}
+
+.hovered {
+	stroke: var(--accent);
+	stroke-opacity: 0.55;
+	stroke-width: 1.5;
+}
+
+.hoveredLine {
+	stroke: var(--accent);
+	stroke-opacity: 0.22;
+	stroke-width: 7;
+	stroke-linecap: round;
+}
+
+.selected {
+	stroke: var(--accent);
+	stroke-width: 1.5;
+}
+
+.selected.locked {
+	stroke: var(--ink-soft);
+	stroke-dasharray: 3 3;
+}
+
+.selected.faint {
+	stroke-opacity: 0.5;
+}
+
+.selectedLine {
+	stroke: var(--accent);
+	stroke-opacity: 0.35;
+	stroke-width: 6;
+	stroke-linecap: round;
+}
+
+.together {
+	stroke: var(--accent);
+	stroke-width: 1;
+	stroke-opacity: 0.6;
+}
+
+.group {
+	stroke: var(--accent);
+	stroke-width: 1;
+	stroke-dasharray: 4 4;
+}
+
+.handle {
+	fill: var(--canvas);
+	stroke: var(--accent);
+	stroke-width: 1.5;
+}
+
+.grip {
+	fill: var(--canvas);
+	stroke: var(--accent);
+	stroke-width: 1.25;
+}
+
+.grip.held {
+	fill: var(--accent);
+}
+
+.bend {
+	fill: var(--canvas);
+	stroke: var(--accent);
+	stroke-width: 1.5;
+}
+
+.lineEnd {
+	fill: var(--canvas);
+	stroke: var(--accent);
+	stroke-width: 2;
+}
+
+.connectionPoint {
+	fill: var(--canvas);
+	stroke: var(--accent);
+	stroke-width: 1.5;
+	transition: r var(--quick);
+}
+
+.connectionPoint.active {
+	fill: var(--accent);
+}
+
+.arrow {
+	stroke: var(--on-accent);
+	stroke-width: 1.5;
+	stroke-linecap: round;
+}
+
+.connectTarget {
+	stroke: var(--accent);
+	stroke-opacity: 0.5;
+	stroke-width: 1.5;
+}
+
+.connectTarget.whole {
+	fill: var(--accent);
+	fill-opacity: 0.08;
+	stroke-opacity: 1;
+	stroke-width: 2;
+}
+
+.anchor {
+	fill: var(--canvas);
+	stroke: var(--accent);
+	stroke-width: 1.25;
+}
+
+.landing {
+	fill: var(--accent);
+	stroke: var(--canvas);
+	stroke-width: 2;
+}
+
+.dropTarget {
+	fill: var(--accent);
+	fill-opacity: 0.07;
+	stroke: var(--accent);
+	stroke-width: 2;
+}
+
+.guides {
+	stroke: var(--guide, light-dark(#d6336c, #ff8fb4));
+	stroke-width: 1;
+	shape-rendering: crispEdges;
+}
+
+.marquee {
+	fill: var(--accent);
+	fill-opacity: 0.08;
+	stroke: var(--accent);
+	stroke-width: 1;
+}
+
+.highlight {
+	stroke: var(--marker);
+	stroke-width: 3;
+	animation: mark 3.5s ease-out both;
+}
+
+.highlightLine {
+	stroke: var(--marker);
+	stroke-width: 8;
+	stroke-opacity: 0.7;
+	stroke-linecap: round;
+	animation: mark 3.5s ease-out both;
+}
+
+@keyframes mark {
+	0% {
+		opacity: 0;
+	}
+
+	8%,
+	70% {
+		opacity: 1;
+	}
+
+	100% {
+		opacity: 0;
+	}
+}

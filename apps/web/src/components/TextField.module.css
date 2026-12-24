@@ -1,0 +1,47 @@
+.field {
+	display: grid;
+	gap: var(--space-1);
+}
+
+.label {
+	font-weight: 500;
+}
+
+.input {
+	width: 100%;
+	min-height: var(--control);
+	padding: 0 var(--space-2);
+	border: 1px solid var(--control-line);
+	border-radius: var(--radius);
+	background: var(--surface);
+}
+
+@media (pointer: coarse) {
+	.input {
+		font-size: 1rem;
+	}
+}
+
+.input:focus-visible {
+	border-color: var(--accent);
+	outline: 1px solid var(--accent);
+	outline-offset: 0;
+}
+
+.input::placeholder {
+	color: var(--ink-soft);
+}
+
+.input[aria-invalid="true"] {
+	border-color: var(--danger);
+}
+
+.hint,
+.error {
+	font-size: var(--text-small);
+	color: var(--ink-soft);
+}
+
+.error {
+	color: var(--danger);
+}

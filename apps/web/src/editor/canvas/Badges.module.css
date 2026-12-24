@@ -1,0 +1,25 @@
+.badges {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.badge {
+	position: absolute;
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background: var(--raised);
+	box-shadow: 0 0 0 1px var(--line);
+	color: var(--accent);
+	transform: translate(-50%, -50%);
+	pointer-events: auto;
+}
+
+.badge:hover {
+	background: var(--accent);
+	color: var(--on-accent);
+}

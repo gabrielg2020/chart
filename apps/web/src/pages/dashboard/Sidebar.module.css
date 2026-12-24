@@ -1,0 +1,94 @@
+.sidebar {
+	position: sticky;
+	top: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-4);
+	height: 100dvh;
+	padding: var(--space-4) var(--space-3);
+}
+
+.home {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	height: var(--control);
+	padding: 0 var(--space-2);
+	border-radius: var(--radius);
+	color: var(--ink);
+	font-size: var(--text-large);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.places {
+	display: grid;
+	flex: 1;
+	align-content: start;
+	gap: 1px;
+	min-height: 0;
+	/* Room for the focus ring inside the scrolling box. */
+	margin: -3px;
+	padding: 3px;
+	overflow-y: auto;
+}
+
+.place {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	min-height: var(--control);
+	padding: 0 var(--space-2);
+	border-radius: var(--radius);
+	color: var(--ink);
+	text-decoration: none;
+	transition: background var(--quick);
+}
+
+.place svg {
+	flex: none;
+	color: var(--ink-soft);
+}
+
+.place:hover {
+	background: var(--surface);
+}
+
+.place[aria-current="page"] {
+	background: var(--surface);
+	color: var(--accent);
+	font-weight: 600;
+	box-shadow: 0 0 0 1px var(--line);
+}
+
+.place[aria-current="page"] svg {
+	color: inherit;
+}
+
+.name {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.count {
+	color: var(--ink-soft);
+	font-size: var(--text-small);
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+}
+
+.divider {
+	width: calc(100% - var(--space-4));
+	height: 1px;
+	margin: var(--space-2);
+	border: 0;
+	background: var(--line);
+}
+
+@media (max-width: 760px) {
+	.sidebar {
+		display: none;
+	}
+}
