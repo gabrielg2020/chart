@@ -147,6 +147,20 @@ describe('sizing shapes to their text', () => {
 		expect(grown.nodes.short?.height).toBeGreaterThan(page.nodes.short?.height ?? 0);
 	});
 
+	it('widens a new shape for a stray last word, unless it was given a place or a width', () => {
+		const label = { shape: 'general.process', text: 'Which colour was it?' };
+		const { page } = edit(createPage(), {
+			addShapes: [
+				{ id: 'free', ...label },
+				{ id: 'placed', ...label, x: 0, y: 0 },
+				{ id: 'sized', ...label, width: 140 },
+			],
+		});
+		expect(page.nodes.free?.width).toBeGreaterThan(140);
+		expect(page.nodes.placed?.width).toBe(140);
+		expect(page.nodes.sized?.width).toBe(140);
+	});
+
 	it('keeps a size that was asked for', () => {
 		const { page } = edit(createPage(), {
 			addShapes: [{ id: 'a', shape: 'general.table', text: columns, width: 300, height: 90 }],

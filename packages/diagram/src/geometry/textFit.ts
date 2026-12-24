@@ -1,6 +1,6 @@
 import { getShape } from '@chart/catalogue';
 import type { ChartNode } from '../model/schema.ts';
-import { measureText, textLines } from '../text/measure.ts';
+import { measureText, textLines, wrapText } from '../text/measure.ts';
 import { isTextBelow, nodeTextLayout } from './nodeText.ts';
 import { tableNaturalSize } from './table.ts';
 
@@ -12,6 +12,10 @@ interface Size {
 const widestWord = 240;
 const widenings = [1, 1.25, 1.5, 2, 2.5];
 const mostSteps = 20;
+/** A last line shorter than this share of the longest one looks left behind. */
+const strayShare = 0.4;
+const mostExtraWidth = 80;
+const extraWidthStep = 10;
 
 /** The size at which all of a node's text shows inside it. Never smaller than the node is now. */
 export function nodeSizeForText(node: ChartNode): Size {
@@ -32,6 +36,31 @@ export function nodeSizeForText(node: ChartNode): Size {
 		if (fitted.height === current.height || fitted.height <= fitted.width * 0.75) break;
 	}
 	return fitted;
+}
+
+/**
+ * The size for a new shape that nobody has sized. It is a little wider than usual where that keeps
+ * a short word from being left on a last line of its own.
+ */
+export function newNodeSizeForText(node: ChartNode): Size {
+	const fitted = nodeSizeForText(node);
+	if (!leavesStrayWord({ ...node, ...fitted })) return fitted;
+	const widest = fitted.width + mostExtraWidth;
+	for (let { width } = fitted; width < widest; width += extraWidthStep) {
+		const wider = nodeSizeForText({ ...node, width: width + extraWidthStep });
+		if (wider.width <= widest && !leavesStrayWord({ ...node, ...wider })) return wider;
+	}
+	return fitted;
+}
+
+/** Only for text set in the middle, because a paragraph may well end in a short line. */
+function leavesStrayWord(node: ChartNode): boolean {
+	const { area, anchor, font, isBelow } = nodeTextLayout(node);
+	if (isBelow || anchor !== 'middle') return false;
+	return textLines(node.text).some((line) => {
+		const widths = wrapText(line, area.width, font).map((part) => measureText(part, font));
+		return (widths.at(-1) ?? 0) < Math.max(...widths) * strayShare;
+	});
 }
 
 /** Wide enough that no ordinary word has to be cut. */
