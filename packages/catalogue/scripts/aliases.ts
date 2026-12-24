@@ -266,7 +266,7 @@ export const AwsServices: ServiceTable = {
 		'Amazon-API-Gateway': [
 			'api-gateway',
 			'API Gateway',
-			'apigw, api gw, rest api, http api, websocket api, api management, api, apigee, cloud endpoints',
+			'apigw, api gw, rest api, http api, server api, websocket api, api management, api, apigee, cloud endpoints',
 		],
 		'Elastic-Load-Balancing': [
 			'elb',
@@ -1515,7 +1515,7 @@ export const GcpServices: ServiceTable = {
 		'legacy:cloud_api_gateway': [
 			'api-gateway',
 			'API Gateway',
-			'cloud api gateway, api management, rest api, api proxy, api',
+			'cloud api gateway, api management, rest api, api proxy, api, server api',
 		],
 		'core:Apigee': [
 			'apigee',

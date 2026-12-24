@@ -15,7 +15,8 @@ export const SearchShapesTool = defineTool({
 	}),
 	run({ queries, provider, limit }) {
 		const sections = queries.map((query) => {
-			const found = searchShapes(query, provider ? { provider, limit } : { limit });
+			const options = { limit, wholeWords: true, ...(provider ? { provider } : {}) };
+			const found = searchShapes(query, options);
 			if (found.length === 0) return `${query}: nothing found, try a more general word`;
 			const rows = found.map((shape) => {
 				const container = shape.kind === 'container' ? ', container' : '';
