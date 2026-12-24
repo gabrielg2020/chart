@@ -274,6 +274,62 @@ describe('layoutPage', { timeout: 30_000 }, () => {
 		expect(centreOf(page, 'firewall').x).toBeLessThan(centreOf(page, 'cdn').x);
 	});
 
+	it('never makes steps in a container that start together look like a sequence', async () => {
+		const process = 'general.process';
+		const decision = 'general.decision';
+		const checks = ['size', 'format', 'virus'].map((id) => ({
+			id,
+			shape: process,
+			text: id,
+			parentId: 'checks',
+		}));
+		const updates = ['index', 'feed', 'alert'].map((id) => ({
+			id,
+			shape: process,
+			text: id,
+			parentId: 'updates',
+		}));
+		const page = pageOf(
+			[
+				{ id: 'upload', shape: process, text: 'Upload' },
+				{ id: 'resize', shape: process, text: 'Resize' },
+				{ id: 'checks', shape: 'general.container', text: 'Run at the same time' },
+				...checks,
+				{ id: 'passed', shape: decision, text: 'Passed?', height: 70 },
+				{ id: 'review', shape: decision, text: 'Review?', height: 70 },
+				{ id: 'reject', shape: process, text: 'Reject' },
+				{ id: 'updates', shape: 'general.container', text: 'Run at the same time' },
+				...updates,
+				{ id: 'done', shape: process, text: 'Done' },
+				{ id: 'log', shape: process, text: 'Log' },
+			],
+			[
+				['upload', 'resize'],
+				['resize', 'size'],
+				['size', 'passed'],
+				['resize', 'format'],
+				['format', 'passed'],
+				['resize', 'virus'],
+				['size', 'review'],
+				['passed', 'reject'],
+				['passed', 'index'],
+				['index', 'done'],
+				['passed', 'feed'],
+				['feed', 'done'],
+				['passed', 'alert'],
+				['alert', 'done'],
+				['done', 'log'],
+			],
+		);
+		const options = { direction: 'down', spacing: 'normal' } as const;
+		const arranged = await layoutPage(page, options);
+		for (const steps of [checks, updates]) {
+			const heights = steps.map(({ id }) => Math.round(centreOf(arranged, id).y));
+			expect(new Set(heights).size, heights.join(', ')).toBe(1);
+		}
+		expect(placesOf(await layoutPage(arranged, options))).toEqual(placesOf(arranged));
+	});
+
 	it('moves shapes out of the order they are listed in when fewer lines cross that way', async () => {
 		const sources = ['firewall-1', 'firewall-2', 'zone', 'certificate-1', 'certificate-2'];
 		const page = pageOf(

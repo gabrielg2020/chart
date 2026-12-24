@@ -34,7 +34,7 @@ import {
 	type Size,
 } from './items.ts';
 import { backwardLinks, neededTurns } from './loops.ts';
-import { gridItems, shelveBoxes, shiftPlaces, stackBoxes } from './packing.ts';
+import { gridItems, lineUpItems, shelveBoxes, shiftPlaces, stackBoxes } from './packing.ts';
 
 export interface ArrangeOptions {
 	direction: LayoutDirection;
@@ -70,6 +70,14 @@ interface Level {
 	/** The rest, in a strip above and one below. */
 	above: Box | null;
 	below: Box | null;
+}
+
+/** Where a line leads that leaves the container of the item it belongs to. */
+interface WayOut {
+	/** The same for every line that leaves the same shape outside, or arrives at it. */
+	key: string;
+	/** The level that both ends are in, whose flow the line follows. */
+	level: Item | null;
 }
 
 /** Shapes at the same distance along the flow. */
@@ -111,6 +119,8 @@ const widestTextRoom = 420;
 const trackWidth = 14;
 const clearOfTracks = 14;
 const mostTracks = 12;
+/** Shapes in one step that still go in a single line. More of them make a container too long. */
+const mostSideBySideInStep = 6;
 
 /** Arranges one page once. What it leaves behind belongs to that one run. */
 export class PageArranger {
@@ -120,6 +130,7 @@ export class PageArranger {
 	readonly #links = new Map<Item | null, Link[]>();
 	/** Those that a line joins to something outside the container they are in. */
 	readonly #reachingOut = new Set<Item>();
+	readonly #waysOut = new Map<Item, WayOut[]>();
 	readonly #turned = new Set<Link>();
 	readonly #ranks = new Map<Item, number>();
 	/** Extra width for shapes whose lines carry text side by side. */
@@ -248,6 +259,9 @@ export class PageArranger {
 			for (const item of [...fromPath.slice(depth + 1), ...toPath.slice(depth + 1)]) {
 				this.#reachingOut.add(item);
 			}
+			const level = fromMember.parent;
+			if (from !== fromMember) this.#addWayOut(from, { key: `to ${last.nodeId}`, level });
+			if (to !== toMember) this.#addWayOut(to, { key: `from ${first.nodeId}`, level });
 			const link: Link = {
 				edge,
 				from,
@@ -261,6 +275,12 @@ export class PageArranger {
 			if (links) links.push(link);
 			else this.#links.set(fromMember.parent, [link]);
 		}
+	}
+
+	#addWayOut(item: Item, way: WayOut): void {
+		const ways = this.#waysOut.get(item);
+		if (ways) ways.push(way);
+		else this.#waysOut.set(item, [way]);
 	}
 
 	/** Position along the flow, growing in the direction of the arrows. */
@@ -372,20 +392,48 @@ export class PageArranger {
 		const top = Math.min(...[...others, ...joined].map((item) => item.rect.y));
 		const isHeading = (item: Item): boolean =>
 			others.length > 0 && item.rect.y + item.rect.height <= top;
-		const gap = this.#gaps.siblings;
-		const grid = (items: readonly Item[]): Box | null =>
-			gridItems(
-				this.#inReadingOrder(items, (item) => [item]),
-				gap,
-			);
+		const gap = Math.round(this.#gaps.siblings * 1.25);
 		return {
 			linked: this.#order(linked),
-			above: grid(loose.filter(isHeading)),
+			above: this.#packLoose(loose.filter(isHeading)),
 			below: this.#stack([
-				shelveBoxes(boxes, Math.round(gap * 1.25)),
-				grid(loose.filter((item) => !isHeading(item))),
+				shelveBoxes(boxes, gap),
+				this.#packLoose(loose.filter((item) => !isHeading(item))),
 			]),
 		};
+	}
+
+	/**
+	 * Shapes that come from one shape outside, or lead to one, belong to the same step. They go side
+	 * by side across the flow, because in rows and columns they would read as a sequence.
+	 */
+	#packLoose(items: readonly Item[]): Box | null {
+		const gap = this.#gaps.siblings;
+		const left = new Set(this.#inReadingOrder(items, (item) => [item]));
+		const steps: Box[] = [];
+		for (const item of left) {
+			const step = this.#largestStep(item, left);
+			if (!step) continue;
+			for (const member of step.members) left.delete(member);
+			steps.push(lineUpItems(step.members, gap, step.isSideways ? 'column' : 'row'));
+		}
+		return this.#stack([...steps, gridItems([...left], gap)]);
+	}
+
+	#largestStep(
+		item: Item,
+		others: ReadonlySet<Item>,
+	): { members: Item[]; isSideways: boolean } | null {
+		const steps = (this.#waysOut.get(item) ?? []).map(({ key, level }) => ({
+			members: [...others].filter((other) =>
+				this.#waysOut.get(other)?.some((way) => way.key === key),
+			),
+			isSideways: this.#flowIn(level).isSideways,
+		}));
+		const fitting = steps.filter(
+			({ members }) => members.length > 1 && members.length <= mostSideBySideInStep,
+		);
+		return fitting.sort((a, b) => b.members.length - a.members.length)[0] ?? null;
 	}
 
 	/**
