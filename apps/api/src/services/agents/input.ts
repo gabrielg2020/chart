@@ -123,7 +123,7 @@ const lineFields = {
 };
 
 export const NewLineSchema = z.strictObject({
-	id: IdSchema.optional(),
+	id: IdSchema.optional().describe('An id you choose, to change the line by later'),
 	from: IdSchema.describe('Id of the shape it starts at'),
 	to: IdSchema.describe('Id of the shape it ends at'),
 	...lineFields,

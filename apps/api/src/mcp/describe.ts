@@ -1,6 +1,6 @@
 import type { Chart } from '@chart/contract';
 import type { Id, Page } from '@chart/diagram';
-import { chartUrl } from '../services/agents/outline.ts';
+import { chartUrl, describeEnds } from '../services/agents/outline.ts';
 import { checkPage } from '../services/agents/pageCheck.ts';
 import type { PageEditResult } from '../services/agents/pageEdit.ts';
 import { ServiceError } from '../utils/errors.ts';
@@ -18,7 +18,11 @@ function describeAdded(page: Page, result: PageEditResult): string[] {
 		lines.push(`Added ${countOf(result.shapeIds.length, 'shape')}: ${places.join('; ')}.`);
 	}
 	if (result.lineIds.length > 0) {
-		lines.push(`Added ${countOf(result.lineIds.length, 'line')}: ${result.lineIds.join(', ')}.`);
+		const ends = result.lineIds.map((id) => {
+			const edge = page.edges[id];
+			return edge ? `${id}: ${describeEnds(edge)}` : id;
+		});
+		lines.push(`Added ${countOf(result.lineIds.length, 'line')}: ${ends.join('; ')}.`);
 	}
 	return lines;
 }
