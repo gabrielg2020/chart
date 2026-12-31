@@ -41,7 +41,7 @@ export const CreateChartTool = defineTool({
 		const page =
 			placedByHand || shapes.length === 0
 				? result.page
-				: await layoutPage(result.page, { direction, spacing, keepsSides: true });
+				: await layoutPage(result.page, { direction, spacing, isNew: true });
 		const chart = context.charts.create(
 			{ title, folder: folder ?? null, document: createDocument([page]) },
 			context.actor,

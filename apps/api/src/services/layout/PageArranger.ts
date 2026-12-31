@@ -67,6 +67,8 @@ export interface ArrangeOptions {
 	ignoresLines?: boolean;
 	/** Places simple flows by plain rules, such as a straight main path, instead of through ELK. */
 	followsRules?: boolean;
+	/** Nothing has a place yet, so what is listed first says more than where things are. */
+	isNew?: boolean;
 }
 
 export type ElkRunner = (graph: ElkNode) => Promise<ElkNode>;
@@ -427,10 +429,12 @@ export class PageArranger {
 			else if (items.length === 1 && !first.children) loose.push(first);
 			else parts.push({ items, rect: unionRects(items.map((item) => item.rect)) as Rect });
 		}
-		const lanes = this.options.followsRules ? this.#arrangeLanes(members) : null;
-		if (lanes) return { linked: [], above: null, below: lanes };
+		const notes = new Set(loose.filter((item) => this.#isText(item)));
+		const lanes = this.options.followsRules
+			? this.#arrangeLanes(members.filter((item) => !notes.has(item)))
+			: null;
 		const boxes: Box[] = [];
-		for (const { items } of this.#inReadingOrder(parts, ({ items }) => items)) {
+		for (const { items } of lanes ? [] : this.#inReadingOrder(parts, ({ items }) => items)) {
 			boxes.push(await this.#arrangeTogether(items));
 		}
 
@@ -438,9 +442,20 @@ export class PageArranger {
 		const joined = loose.filter((item) => this.#startsAfresh() && this.#reachingOut.has(item));
 		const others = [...linked, ...parts.flatMap(({ items }) => items)];
 		const top = Math.min(...[...others, ...joined].map((item) => item.rect.y));
-		const isHeading = (item: Item): boolean =>
-			others.length > 0 && item.rect.y + item.rect.height <= top;
+		const firstOther = members.findIndex((item) => !notes.has(item));
+		const isHeading = (item: Item): boolean => {
+			if (others.length + joined.length === 0) return false;
+			if (this.options.isNew && notes.has(item)) return members.indexOf(item) < firstOther;
+			return item.rect.y + item.rect.height <= top;
+		};
 		const gap = Math.round(this.#gaps.siblings * 1.25);
+		if (lanes) {
+			return {
+				linked: [],
+				above: this.#packLoose([...notes].filter(isHeading)),
+				below: this.#stack([lanes, this.#packLoose([...notes].filter((n) => !isHeading(n)))]),
+			};
+		}
 		return {
 			linked: this.#order(linked),
 			above: this.#packLoose(loose.filter(isHeading)),
@@ -616,8 +631,17 @@ export class PageArranger {
 		const middles = this.#middles(items, plan, links, way, 'lanes');
 		const inner = this.#boxAround(items, middles);
 		const box: Box = { width: 0, height: 0, places: [] };
+		const laneOf = new Map(items.map((item) => [item.id, item.parent]));
+		const withReturns = new Set(
+			plan.links
+				.filter(({ leaves, arrives }) => leaves.side === 'before' && arrives.side === 'before')
+				.map(({ from }) => laneOf.get(from)),
+		);
 		for (const lane of members) {
-			const padding = this.#padding(lane);
+			const padding = { ...this.#padding(lane) };
+			if (withReturns.has(lane)) {
+				padding[isFlat ? 'top' : 'left'] += flowGaps[this.options.spacing].line / 2;
+			}
 			const least = this.#leastSize(lane);
 			const places = inner.places.filter(({ item }) => item.parent === lane);
 			const [low, high] = this.#span(places, isFlat ? 'y' : 'x');
@@ -715,6 +739,11 @@ export class PageArranger {
 		if (links.some(({ from, to }) => !known.has(from) || !known.has(to))) return null;
 		const frames = containers.map(({ children }) => (children ?? []).map(({ id }) => id));
 		return { items, links, frames };
+	}
+
+	#isText(item: Item): boolean {
+		if (item.isLocked || item.nodeIds.length > 1 || this.#reachingOut.has(item)) return false;
+		return this.#node(item.id).shape === 'general.text';
 	}
 
 	#frameOf(item: Item): string | null {

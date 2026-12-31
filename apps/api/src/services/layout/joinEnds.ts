@@ -46,17 +46,27 @@ function groupsToJoin(page: Page, staysAsItIs: (edge: ChartEdge) => boolean): Li
 		}
 	}
 	const used = new Set<Id>();
-	return [...places.values()].filter((group) => {
+	return [...places.values()].map(withoutOddOnes).filter((group) => {
 		const leaving = group.filter(({ name }) => name === 'source').length;
 		const isOneWay = leaving === 0 || leaving === group.length;
 		const isWorthIt = isOneWay ? group.length >= leastToJoin : group.length === 2;
-		const style = JSON.stringify(group[0]?.edge.style);
-		if (!isWorthIt || group.some(({ edge }) => JSON.stringify(edge.style) !== style)) return false;
+		if (!isWorthIt || new Set(group.map(({ edge }) => lookOf(edge))).size > 1) return false;
 		// Joined at both ends, lines would seem to link everything to everything.
 		if (group.some(({ edge }) => used.has(edge.id))) return false;
 		for (const { edge } of group) used.add(edge.id);
 		return true;
 	});
+}
+
+function lookOf({ style }: ChartEdge): string {
+	return JSON.stringify([style.stroke, style.strokeStyle, style.strokeWidth, style.opacity]);
+}
+
+/** Leaves out lines drawn another way, when enough of the others are alike to join those. */
+function withoutOddOnes(group: LineEnd[]): LineEnd[] {
+	const alike = Map.groupBy(group, ({ edge }) => lookOf(edge));
+	const most = [...alike.values()].sort((a, b) => b.length - a.length)[0] ?? [];
+	return most.length >= leastToJoin ? most : group;
 }
 
 function withShared(page: Page, group: readonly LineEnd[]): Page {

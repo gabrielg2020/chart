@@ -1,5 +1,5 @@
 import type { Id, Point } from '@chart/diagram';
-import type { FlowPlan, PlannedLink, Spot } from './flowPlan.ts';
+import type { FlowPlan, FlowSide, PlannedLink, Spot } from './flowPlan.ts';
 
 /** How far a shape reaches either way from the middle of its picture, along and across the flow. */
 export interface Extent {
@@ -58,13 +58,19 @@ export function placeSpots({ spots, links }: FlowPlan, options: PlaceOptions): M
 		const trunk = isShared ? gaps.line : 0;
 		if (from.along !== to.along) {
 			const room = text.along > 0 ? text.along + trunk : 0;
-			if (Math.abs(from.along - to.along) >= 1) need(along, 'along', link.from, link.to, room);
+			if (Math.abs(from.along - to.along) >= 1) {
+				// A line that runs beside both shapes has their halves too for its text.
+				const [first, last] = from.along < to.along ? [link.from, link.to] : [link.to, link.from];
+				const beside = isBeside(link.leaves.side) && isBeside(link.arrives.side);
+				const spare = beside ? extentOf(first).along[1] + extentOf(last).along[0] : 0;
+				need(along, 'along', link.from, link.to, room - spare);
+			}
 		} else {
 			need(across, 'across', link.from, link.to, Math.max(gaps.line, text.across));
 		}
 		// A line that turns towards a shape beside the path needs room to be seen on both parts.
-		const turns = link.leaves.side === 'before' || link.leaves.side === 'after';
-		const enters = link.arrives.side === 'before' || link.arrives.side === 'after';
+		const turns = isBeside(link.leaves.side);
+		const enters = isBeside(link.arrives.side);
 		if (from.across !== to.across && from.along !== to.along && (turns || enters)) {
 			need(across, 'across', link.from, link.to, gaps.line);
 		}
@@ -73,6 +79,10 @@ export function placeSpots({ spots, links }: FlowPlan, options: PlaceOptions): M
 	return new Map(
 		ids.map((id) => [id, { x: alongAt(spotOf(id).along), y: acrossAt(spotOf(id).across) }]),
 	);
+}
+
+function isBeside(side: FlowSide): boolean {
+	return side === 'before' || side === 'after';
 }
 
 /** Moves whole steps apart until there is room everywhere. Places between two steps go along. */

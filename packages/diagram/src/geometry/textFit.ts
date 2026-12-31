@@ -16,6 +16,8 @@ const mostSteps = 20;
 const strayShare = 0.4;
 const mostExtraWidth = 80;
 const extraWidthStep = 10;
+/** A heading goes on one line up to here. */
+const widestHeading = 900;
 
 /** The size at which all of a node's text shows inside it. Never smaller than the node is now. */
 export function nodeSizeForText(node: ChartNode): Size {
@@ -43,6 +45,7 @@ export function nodeSizeForText(node: ChartNode): Size {
  * a short word from being left on a last line of its own.
  */
 export function newNodeSizeForText(node: ChartNode): Size {
+	if (node.shape === 'general.text') return headingSize(node);
 	const fitted = nodeSizeForText(node);
 	if (!leavesStrayWord({ ...node, ...fitted })) return fitted;
 	const widest = fitted.width + mostExtraWidth;
@@ -51,6 +54,17 @@ export function newNodeSizeForText(node: ChartNode): Size {
 		if (wider.width <= widest && !leavesStrayWord({ ...node, ...wider })) return wider;
 	}
 	return fitted;
+}
+
+/** Text without a frame is a heading or a note, and one line suits those best. */
+function headingSize(node: ChartNode): Size {
+	const { area, font } = nodeTextLayout(node);
+	const longest = Math.max(...textLines(node.text).map((line) => measureText(line, font)));
+	const width = Math.ceil(longest) + node.width - area.width + 1;
+	return nodeSizeForText({
+		...node,
+		width: Math.max(node.width, Math.min(widestHeading, width)),
+	});
 }
 
 /** Only for text set in the middle, because a paragraph may well end in a short line. */

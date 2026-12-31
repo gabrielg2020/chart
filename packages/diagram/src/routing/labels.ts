@@ -201,7 +201,7 @@ function findPlace(
 			const own = runs.filter((_run, other) => other !== index);
 			const around = [...others, ...own.map((run) => ({ ...run, cost: costs.ownLine }))];
 			const place = placeOnRun(line, index, size, around);
-			if (place && isOwnPart(line, index)) place.cost -= costs.ownPart;
+			if (place && !place.isTight && isOwnPart(line, index)) place.cost -= costs.ownPart;
 			consider(place);
 		});
 	}
@@ -241,7 +241,7 @@ function placeOnRun(
 	index: number,
 	size: Size,
 	obstacles: readonly Obstacle[],
-): Place | null {
+): (Place & { isTight: boolean }) | null {
 	const from = trace[index] as Point;
 	const to = trace[index + 1] as Point;
 	const full = distanceBetween(from, to);
@@ -287,7 +287,7 @@ function placeOnRun(
 	}
 	if (!best) return null;
 	const { at, cost } = best;
-	return { point: { x: from.x + direction.x * at, y: from.y + direction.y * at }, cost };
+	return { point: { x: from.x + direction.x * at, y: from.y + direction.y * at }, cost, isTight };
 }
 
 /** Adds up what lies just past each place on a run, for places that are asked for in order. */

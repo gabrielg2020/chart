@@ -24,10 +24,7 @@ interface Candidate {
 	isWellShaped: boolean;
 }
 
-export type LayoutPageOptions = Pick<ArrangeOptions, 'direction' | 'spacing'> & {
-	/** For a page whose shapes were never placed: sides that lines were given were asked for. */
-	keepsSides?: boolean;
-};
+export type LayoutPageOptions = Pick<ArrangeOptions, 'direction' | 'spacing' | 'isNew'>;
 
 /** Wider than this for its height, or higher for its width, and the text gets too small to read. */
 const widestShape = 2.2;
@@ -73,7 +70,8 @@ export async function arrangePage(page: Page, options: LayoutPageOptions): Promi
 	const staysAsItIs = linesBetweenLocked(page);
 	const arranged = await arrangeAgain(withoutSides(page, staysAsItIs), options);
 	const joined = arranged.isByRules ? arranged.page : joinLines(arranged.page);
-	const finished = options.keepsSides ? withSidesOf(joined, page) : joined;
+	// Sides that the lines of a new page were given were asked for.
+	const finished = options.isNew ? withSidesOf(joined, page) : joined;
 	return arePlacedAlike(finished, page) ? page : finished;
 
 	function joinLines(from: Page): Page {

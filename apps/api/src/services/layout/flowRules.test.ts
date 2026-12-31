@@ -291,13 +291,98 @@ describe('sides that were asked for', () => {
 	};
 
 	it('are kept on a new page', async () => {
-		const page = await arrangePage(asked(), { ...toTheRight, keepsSides: true });
+		const page = await arrangePage(asked(), { ...toTheRight, isNew: true });
 		expect(page.edges['a-b']?.source).toEqual(nodeEndpoint('a', 'top', 0.5));
 	});
 
 	it('are chosen again when shapes that were placed move', async () => {
 		const page = await arrangePage(asked(), toTheRight);
 		expect(page.edges['a-b']?.source).toMatchObject({ side: 'right' });
+	});
+});
+
+describe('lines between lanes', () => {
+	const lanes = ['lane:one', 'lane:two', 'lane:three'];
+
+	it('leave a question from different corners when they go different ways', async () => {
+		const { ends } = await arrange(
+			[...lanes, 'a in one', '?b in two', 'c in one', 'd in three'],
+			[
+				['a', 'b'],
+				['b', 'c', 'no'],
+				['b', 'd', 'yes'],
+			],
+		);
+		expect(ends('b-c').sides).toBe('top to left');
+		expect(ends('b-d').sides).toBe('bottom to left');
+	});
+
+	it('go back over the shapes in their lane, with room to do so', async () => {
+		const { ends, rect, page } = await arrange(
+			[...lanes, 'a in one', 'b in one', 'c in one', 'd in two', 'e in three'],
+			[
+				['a', 'b'],
+				['b', 'c'],
+				['c', 'd'],
+				['d', 'e'],
+				['c', 'a', 'again'],
+			],
+		);
+		expect(ends('c-a').sides).toBe('top to top');
+		const highest = Math.min(...(routePage(page).get('c-a')?.points ?? []).map(({ y }) => y));
+		expect(highest).toBeGreaterThan(rect('one').y);
+		expect(highest).toBeLessThan(rect('b').y);
+	});
+});
+
+describe('a heading', () => {
+	const lanes = ['lane:one', 'lane:two', 'a in one', 'b in two', 'c in one'];
+	const lines: LineInput[] = [
+		['a', 'b'],
+		['b', 'c'],
+	];
+	const withText = (index: number): Page => {
+		const page = pageOf(lanes, lines);
+		const nodes = Object.values(page.nodes);
+		nodes.splice(index, 0, createNode({ id: 'text', shape: 'general.text', text: 'Orders' }));
+		return { ...page, nodes: Object.fromEntries(nodes.map((node) => [node.id, node])) };
+	};
+	const rectIn = (page: Page, id: string): Rect => nodeRect(page.nodes[id] as ChartNode);
+
+	it('listed first goes above the chart and leaves lanes stacked', async () => {
+		const page = await arrangePage(withText(0), { ...toTheRight, isNew: true });
+		const [text, one, two] = ['text', 'one', 'two'].map((id) => rectIn(page, id)) as [
+			Rect,
+			Rect,
+			Rect,
+		];
+		expect(text.y + text.height).toBeLessThan(one.y);
+		expect(two).toMatchObject({ x: one.x, y: one.y + one.height, width: one.width });
+		expect(await arrangePage(page, toTheRight)).toBe(page);
+	});
+
+	it('listed last is a note, and goes below', async () => {
+		const page = await arrangePage(withText(5), { ...toTheRight, isNew: true });
+		const two = rectIn(page, 'two');
+		expect(rectIn(page, 'text').y).toBeGreaterThan(two.y + two.height);
+		expect(await arrangePage(page, toTheRight)).toBe(page);
+	});
+});
+
+describe('room for texts', () => {
+	it('on a loop does not push steps apart that have room above them already', async () => {
+		const { rect } = await arrange(
+			['a', 'b', 'c', 'd'],
+			[
+				['a', 'b'],
+				['b', 'c'],
+				['c', 'd'],
+				['c', 'b', 'no, try again'],
+			],
+		);
+		const gap = (from: string, to: string): number => rect(to).x - rect(from).x - rect(from).width;
+		expect(gap('b', 'c')).toBeCloseTo(gap('a', 'b'), 0);
+		expect(gap('c', 'd')).toBeCloseTo(gap('a', 'b'), 0);
 	});
 });
 
