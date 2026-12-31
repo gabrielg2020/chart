@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.2.0](https://github.com/gabrielg2020/chart/compare/v1.1.0...v1.2.0) (2026-12-31)
+
+
+### Features
+
+* arrange simple flows by plain layout rules ([#13](https://github.com/gabrielg2020/chart/issues/13)) ([64717f4](https://github.com/gabrielg2020/chart/commit/64717f44a7de76f0428f5b06e4389bd029c84fa8))
+* fit new shapes to their text and tell agents more ([#16](https://github.com/gabrielg2020/chart/issues/16)) ([8e9728f](https://github.com/gabrielg2020/chart/commit/8e9728f5ce47f343cf0b4ccdb8c9a982ac499247))
+* place headings, joined lines and their texts better ([#15](https://github.com/gabrielg2020/chart/issues/15)) ([fc3b540](https://github.com/gabrielg2020/chart/commit/fc3b540fb34ec88a9e6a9444ba380460d90956a1))
+
 ## [1.1.0](https://github.com/gabrielg2020/chart/compare/v1.0.0...v1.1.0) (2026-12-31)
 
 
