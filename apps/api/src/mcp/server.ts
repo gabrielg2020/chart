@@ -28,7 +28,7 @@ const pictureSide = 1_400;
 const cropMargin = 80;
 /** For every agent together. They wait in turn, and the owner's own pictures go first. */
 const drawingsForAgents = 24;
-const runningVersion = '1.1.0'; // x-release-please-version
+const runningVersion = '1.2.0'; // x-release-please-version
 const agentOrigins = ['claude.ai', 'claude.com'];
 
 export interface McpEndpoint {
