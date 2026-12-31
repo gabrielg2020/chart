@@ -412,7 +412,7 @@ function finishLines(
 		return { plan, old, isSame, line: drawLine(plan, points, isSame ? old : undefined) };
 	});
 	const labels = placeLabels(
-		drawn.map(({ plan, line }) => labelledLine(plan, line)),
+		drawn.map(({ plan, line }) => labelledLine(plan, line, spaced.get(plan)?.joins)),
 		solids,
 		effort,
 	);
@@ -480,7 +480,11 @@ function roundVector({ x, y }: Point): Point {
 	return { x: x + 0, y: y + 0 };
 }
 
-function labelledLine({ edge }: Plan, line: DrawnLine): LabelledLine {
+function labelledLine(
+	{ edge }: Plan,
+	line: DrawnLine,
+	joins: JoinableLine['joins'] = [null, null],
+): LabelledLine {
 	const width = edge.style.strokeWidth ?? defaultStrokeWidth;
 	const reach = (marker: ChartEdge['startMarker']): number =>
 		MarkerLength[marker] * markerScale(width);
@@ -492,6 +496,7 @@ function labelledLine({ edge }: Plan, line: DrawnLine): LabelledLine {
 				? traceCubics(line.path, points[0] as Point, points.at(-1) as Point).points
 				: points,
 		markers: [reach(edge.startMarker), reach(edge.endMarker)],
+		isJoined: [joins[0] !== null, joins[1] !== null],
 	};
 }
 

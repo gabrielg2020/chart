@@ -12,6 +12,8 @@ export interface LabelledLine {
 	trace: readonly Point[];
 	/** Parts of each end that a marker covers. */
 	markers: [number, number];
+	/** Whether it shares its start, and its end, with other lines. */
+	isJoined: [boolean, boolean];
 }
 
 /** Something that text should not cover, and how bad it is when it does. */
@@ -62,6 +64,7 @@ const costs = {
 	fromMiddle: 0.15,
 	mostFromMiddle: 90,
 	longRun: 80,
+	ownPart: 150,
 };
 
 /** Finds a clear place for the text of every line. Lines without text get the middle of a run. */
@@ -197,10 +200,18 @@ function findPlace(
 		runs.forEach((_, index) => {
 			const own = runs.filter((_run, other) => other !== index);
 			const around = [...others, ...own.map((run) => ({ ...run, cost: costs.ownLine }))];
-			consider(placeOnRun(line, index, size, around));
+			const place = placeOnRun(line, index, size, around);
+			if (place && isOwnPart(line, index)) place.cost -= costs.ownPart;
+			consider(place);
 		});
 	}
 	return best.point;
+}
+
+/** The part of a joined line beside the other shape belongs to that line alone. */
+function isOwnPart({ trace, isJoined }: LabelledLine, index: number): boolean {
+	if (isJoined[0]) return !isJoined[1] && index === trace.length - 2;
+	return isJoined[1] && index === 0;
 }
 
 function placeOnCurve(

@@ -204,7 +204,7 @@ describe('layoutPage', { timeout: 30_000 }, () => {
 		]);
 		expect(page.edges['line-1']).toMatchObject({
 			waypoints: [],
-			source: { side: 'auto', offset: null },
+			source: { side: 'right', offset: null },
 		});
 	});
 

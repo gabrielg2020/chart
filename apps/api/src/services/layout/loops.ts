@@ -1,9 +1,15 @@
-import type { Item, Link } from './items.ts';
+interface Joined<T> {
+	fromMember: T;
+	toMember: T;
+}
 
 /** The lines that close a loop when they are followed from where the flow begins. */
-export function backwardLinks(members: readonly Item[], links: readonly Link[]): Link[] {
-	const outgoing = new Map<Item, Link[]>();
-	const hasIncoming = new Set<Item>();
+export function backwardLinks<T, L extends Joined<T>>(
+	members: readonly T[],
+	links: readonly L[],
+): L[] {
+	const outgoing = new Map<T, L[]>();
+	const hasIncoming = new Set<T>();
 	for (const link of links) {
 		hasIncoming.add(link.toMember);
 		const others = outgoing.get(link.fromMember);
@@ -11,14 +17,14 @@ export function backwardLinks(members: readonly Item[], links: readonly Link[]):
 		else outgoing.set(link.fromMember, [link]);
 	}
 	const starts = members.filter((item) => !hasIncoming.has(item));
-	const state = new Map<Item, 'open' | 'done'>();
-	const backward: Link[] = [];
+	const state = new Map<T, 'open' | 'done'>();
+	const backward: L[] = [];
 	for (const start of [...starts, ...members]) {
 		if (state.has(start)) continue;
 		state.set(start, 'open');
 		const trail = [{ item: start, next: 0 }];
 		while (trail.length > 0) {
-			const step = trail.at(-1) as { item: Item; next: number };
+			const step = trail.at(-1) as { item: T; next: number };
 			const link = outgoing.get(step.item)?.[step.next];
 			step.next += 1;
 			if (!link) {
@@ -36,16 +42,19 @@ export function backwardLinks(members: readonly Item[], links: readonly Link[]):
 }
 
 /** Leaves out every turned line that would not close a loop if it ran the right way. */
-export function neededTurns(links: readonly Link[], turned: ReadonlySet<Link>): Set<Link> {
+export function neededTurns<T, L extends Joined<T>>(
+	links: readonly L[],
+	turned: ReadonlySet<L>,
+): Set<L> {
 	const needed = new Set(turned);
-	const outgoing = new Map<Item, Set<Item>>();
-	const add = (from: Item, to: Item): void => {
+	const outgoing = new Map<T, Set<T>>();
+	const add = (from: T, to: T): void => {
 		outgoing.set(from, (outgoing.get(from) ?? new Set()).add(to));
 	};
 	for (const link of links) {
 		if (!turned.has(link)) add(link.fromMember, link.toMember);
 	}
-	const reaches = (from: Item, to: Item): boolean => {
+	const reaches = (from: T, to: T): boolean => {
 		const visited = new Set([from]);
 		for (const item of visited) {
 			if (item === to) return true;
