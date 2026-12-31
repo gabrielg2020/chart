@@ -79,6 +79,17 @@ function withoutNulls<Value extends object>(value: Value): Record<string, never>
 	) as Record<string, never>;
 }
 
+/** The size a shape gets when nobody asks for one. */
+function usualSize(node: ChartNode): { width: number; height: number } {
+	const { width, height } = createNode({ shape: node.shape });
+	return newNodeSizeForText({ ...node, width, height });
+}
+
+function hasUsualSize(node: ChartNode): boolean {
+	const { width, height } = usualSize(node);
+	return width === node.width && height === node.height;
+}
+
 /** Works through one request, noting problems instead of stopping at the first. */
 class PageEditor {
 	readonly problems: string[] = [];
@@ -200,10 +211,15 @@ class PageEditor {
 		this.page = patchNodes(this.page, [id], patch);
 		const changed = this.page.nodes[id];
 		if (!changed || (change.text === undefined && change.shape === undefined)) return;
-		const fitted = nodeSizeForText(changed);
-		this.page = patchNodes(this.page, [id], {
-			width: change.width ?? fitted.width,
-			height: change.height ?? fitted.height,
+		const isOwnSize = change.width === undefined && change.height === undefined;
+		const fitted = isOwnSize && hasUsualSize(node) ? usualSize(changed) : nodeSizeForText(changed);
+		const size = { width: change.width ?? fitted.width, height: change.height ?? fitted.height };
+		this.page = patchNodes(this.page, [id], size);
+		// Its lines stay straight when it grows or shrinks around its middle.
+		if (!isOwnSize || x !== undefined || y !== undefined || isContainerShape(changed.shape)) return;
+		this.page = moveElements(this.page, [id], {
+			x: (changed.width - size.width) / 2,
+			y: (changed.height - size.height) / 2,
 		});
 	}
 

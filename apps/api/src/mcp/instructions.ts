@@ -1,5 +1,4 @@
-/** Sent to every agent that connects, before it calls anything. */
-export const Instructions = `Chart is the owner's private diagram editor. It has the official AWS and Google Cloud shapes, and it suits flowcharts, processes and other diagrams of boxes and lines just as well. What you make here is a real, editable chart they see live in their browser.
+const Instructions = `Chart is the owner's private diagram editor. It has the official AWS and Google Cloud shapes, and it suits flowcharts, processes and other diagrams of boxes and lines just as well. What you make here is a real, editable chart they see live in their browser.
 
 Making a chart:
 1. Find shape ids with search_shapes, sending all your searches in one call.
@@ -18,3 +17,10 @@ What makes a good chart here:
 - Put detail such as an ARN in properties or notes rather than in the label.
 
 Editing a chart someone else has worked on: read it with get_chart first, keep its arrangement, and change only what is needed. Locked shapes belong to the owner and cannot be changed. A version is saved before you start, so the owner can always go back.`;
+
+/** Sent to every agent that connects, before it calls anything. */
+export function instructionsFor(version: string): string {
+	return `${Instructions}
+
+These instructions are from Chart ${version}. list_charts says which version is running now. If that is another one, these may be out of date until the owner reconnects you.`;
+}

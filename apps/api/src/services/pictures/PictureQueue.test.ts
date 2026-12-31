@@ -68,6 +68,14 @@ describe('PictureQueue', () => {
 		for (const page of ['two', 'four', 'five']) await finishNext(page);
 	});
 
+	it('draws for somebody patient after everybody else', async () => {
+		void ask('one', ben);
+		void ask('two', { ...anna, isPatient: true });
+		void ask('three', ben);
+		for (const page of ['one', 'three', 'two']) await finishNext(page);
+		expect(drawn).toEqual(['one', 'three', 'two']);
+	});
+
 	it('drops what nobody is waiting for any more, and makes room for others', async () => {
 		const visitor = new AbortController();
 		const leaving = { ...anna, signal: visitor.signal };

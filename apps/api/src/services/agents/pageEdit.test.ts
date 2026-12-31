@@ -171,6 +171,28 @@ describe('sizing shapes to their text', () => {
 		expect(grown.nodes.short?.height).toBeGreaterThan(page.nodes.short?.height ?? 0);
 	});
 
+	it('shrinks a shape again when its label gets shorter, around the same middle', () => {
+		const shape = { id: 'a', shape: 'general.process' };
+		const { page } = edit(createPage(), { addShapes: [{ ...shape, text: 'Short', x: 0, y: 0 }] });
+		const long = 'A label that needs a good many more words than fit in the usual box for a step';
+		const longer = edit(page, { updateShapes: [{ id: 'a', text: long }] }).page;
+		const before = page.nodes.a as ChartNode;
+		const grown = longer.nodes.a as ChartNode;
+		expect(grown.height).toBeGreaterThan(before.height);
+		expect(grown.y + grown.height / 2).toBe(before.y + before.height / 2);
+		const shorter = edit(longer, { updateShapes: [{ id: 'a', text: 'Short' }] }).page.nodes.a;
+		expect(shorter).toMatchObject({ width: before.width, height: before.height });
+		expect(shorter?.y).toBe(before.y);
+	});
+
+	it('leaves a shape as large as somebody made it when its label gets shorter', () => {
+		const { page } = edit(createPage(), {
+			addShapes: [{ id: 'a', shape: 'general.process', text: 'Longer', width: 300, height: 200 }],
+		});
+		const node = edit(page, { updateShapes: [{ id: 'a', text: 'Hi' }] }).page.nodes.a;
+		expect(node).toMatchObject({ width: 300, height: 200 });
+	});
+
 	it('widens a new shape for a stray last word, unless it was given a place or a width', () => {
 		const label = { shape: 'general.process', text: 'Which colour was it?' };
 		const { page } = edit(createPage(), {

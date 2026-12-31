@@ -16,6 +16,8 @@ const mostSteps = 20;
 const strayShare = 0.4;
 const mostExtraWidth = 80;
 const extraWidthStep = 10;
+/** To keep lines as they were typed, or a start or end shape in one row, it can grow this much. */
+const mostExtraForLines = 160;
 /** A heading goes on one line up to here. */
 const widestHeading = 900;
 
@@ -41,11 +43,13 @@ export function nodeSizeForText(node: ChartNode): Size {
 }
 
 /**
- * The size for a new shape that nobody has sized. It is a little wider than usual where that keeps
- * a short word from being left on a last line of its own.
+ * The size for a new shape that nobody has sized. It is wider than usual where that keeps lines as
+ * they were typed, or a short word from being left on a last line of its own.
  */
 export function newNodeSizeForText(node: ChartNode): Size {
 	if (node.shape === 'general.text') return headingSize(node);
+	const typed = sizeForTypedLines(node);
+	if (typed) return typed;
 	const fitted = nodeSizeForText(node);
 	if (!leavesStrayWord({ ...node, ...fitted })) return fitted;
 	const widest = fitted.width + mostExtraWidth;
@@ -54,6 +58,21 @@ export function newNodeSizeForText(node: ChartNode): Size {
 		if (wider.width <= widest && !leavesStrayWord({ ...node, ...wider })) return wider;
 	}
 	return fitted;
+}
+
+/** Null when the lines fit already, or are too long to go without wrapping. */
+function sizeForTypedLines(node: ChartNode): Size | null {
+	const shape = getShape(node.shape);
+	if (shape.kind !== 'shape' || isTextBelow(shape) || shape.geometry === 'table') return null;
+	const typed = textLines(node.text).length;
+	if (typed < 2 && shape.geometry !== 'pill') return null;
+	const wraps = (width: number): boolean => nodeTextLayout({ ...node, width }).lines.length > typed;
+	if (!wraps(node.width)) return null;
+	const widest = node.width + mostExtraForLines;
+	for (let width = node.width; width <= widest; width += extraWidthStep) {
+		if (!wraps(width)) return nodeSizeForText({ ...node, width });
+	}
+	return null;
 }
 
 /** Text without a frame is a heading or a note, and one line suits those best. */

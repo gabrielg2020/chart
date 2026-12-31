@@ -8,6 +8,8 @@ export interface Asker {
 	name: string;
 	/** The most unfinished drawings they may have. */
 	limit: number;
+	/** Lets everybody else go first. */
+	isPatient?: boolean;
 	/** Fires when they have gone away. */
 	signal?: AbortSignal | undefined;
 }
@@ -16,6 +18,7 @@ interface Task {
 	key: string;
 	createJob: () => PictureJob;
 	startedBy: string;
+	isPatient: boolean;
 	/** How many still want it. A waiting task that nobody wants is dropped. */
 	wantedBy: number;
 	picture: PromiseWithResolvers<Picture>;
@@ -73,7 +76,7 @@ export class PictureQueue {
 
 	private createTask(
 		wanted: Pick<Task, 'key' | 'createJob' | 'onDrawn'>,
-		{ name, limit }: Asker,
+		{ name, limit, isPatient = false }: Asker,
 	): Task {
 		const unfinished = [...this.tasks.values()].filter((task) => task.startedBy === name).length;
 		if (unfinished >= limit) throw tooBusy(`${name} already has ${unfinished} pictures to come`);
@@ -82,7 +85,7 @@ export class PictureQueue {
 		}
 		const picture = Promise.withResolvers<Picture>();
 		picture.promise.catch(() => undefined);
-		const task: Task = { ...wanted, startedBy: name, wantedBy: 0, picture };
+		const task: Task = { ...wanted, startedBy: name, isPatient, wantedBy: 0, picture };
 		this.tasks.set(task.key, task);
 		return task;
 	}
@@ -106,7 +109,8 @@ export class PictureQueue {
 
 	private startNext(): void {
 		if (this.running) return;
-		const [task] = this.tasks.values();
+		const waiting = [...this.tasks.values()];
+		const task = waiting.find(({ isPatient }) => !isPatient) ?? waiting[0];
 		if (!task) return;
 		this.running = task;
 		void this.run(task).finally(() => {
