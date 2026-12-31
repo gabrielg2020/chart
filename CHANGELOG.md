@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0](https://github.com/gabrielg2020/chart/compare/v1.0.0...v1.1.0) (2026-12-31)
+
+
+### Features
+
+* join lines that end in the same place ([#11](https://github.com/gabrielg2020/chart/issues/11)) ([fd446c5](https://github.com/gabrielg2020/chart/commit/fd446c528a79709ddb1977cd400f0ada91d19cdb))
+
+
+### Bug Fixes
+
+* **deps:** bump the production group with 2 updates ([#9](https://github.com/gabrielg2020/chart/issues/9)) ([c289867](https://github.com/gabrielg2020/chart/commit/c289867de6c4e1b124de3ed1dbd923a2765f1f56))
+
 ## 1.0.0 (2026-12-24)
 
 
