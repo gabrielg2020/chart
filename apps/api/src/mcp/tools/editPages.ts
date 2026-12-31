@@ -2,7 +2,7 @@ import { createPage, type Id } from '@chart/diagram';
 import { z } from 'zod';
 import { InvalidRequestError } from '../../utils/errors.ts';
 import { ChartIdField } from '../fields.ts';
-import { defineTool, findPage, openChart } from '../tool.ts';
+import { changeChart, defineTool, findPage, openChart } from '../tool.ts';
 
 const name = z.string().trim().min(1).max(100);
 
@@ -22,13 +22,13 @@ export const EditPagesTool = defineTool({
 			.default([]),
 		remove: z.array(name).max(50).default([]).describe('Page ids or names'),
 	}),
-	run({ chartId, add, rename, remove }, { charts, actor }) {
-		const before = openChart({ charts }, chartId);
+	run({ chartId, add, rename, remove }, context) {
+		const before = openChart(context, chartId);
 		const newNames = new Map<Id, string>(
 			rename.map(({ page, to }) => [findPage(before, page).id, to]),
 		);
 		const removed = new Set(remove.map((page) => findPage(before, page).id));
-		const chart = charts.edit(chartId, actor, (document) => {
+		const { chart, saved } = changeChart(context, chartId, (document) => {
 			const kept = document.pages
 				.filter((page) => !removed.has(page.id))
 				.map((page) => {
@@ -42,6 +42,6 @@ export const EditPagesTool = defineTool({
 			return { ...document, pages };
 		});
 		const pages = chart.document.pages.map((page) => `"${page.name}" (id ${page.id})`);
-		return { text: `Pages are now: ${pages.join(', ')}.` };
+		return { text: [`Pages are now: ${pages.join(', ')}.`, ...saved].join(' ') };
 	},
 });

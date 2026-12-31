@@ -19,15 +19,16 @@ import { outlineChart } from '../services/agents/outline.ts';
 import type { ChartService } from '../services/charts.ts';
 import type { PictureService } from '../services/pictures.ts';
 import { ServiceError } from '../utils/errors.ts';
-import { Instructions } from './instructions.ts';
+import { instructionsFor } from './instructions.ts';
 import { openChart, type PictureOptions, type Tool, type ToolContext } from './tool.ts';
 import { Tools } from './tools/index.ts';
 
 /** Large enough to read labels, small enough not to crowd an agent's context. */
 const pictureSide = 1_400;
 const cropMargin = 80;
-/** For every agent together, so that the owner's own pictures are never far down the queue. */
-const drawingsForAgents = 4;
+/** For every agent together. They wait in turn, and the owner's own pictures go first. */
+const drawingsForAgents = 24;
+const runningVersion = '1.1.0'; // x-release-please-version
 const agentOrigins = ['claude.ai', 'claude.com'];
 
 export interface McpEndpoint {
@@ -68,7 +69,7 @@ function drawPicture(
 			maxSide: pictureSide,
 			...(area ? { crop: inflateRect(area, cropMargin) } : {}),
 		},
-		{ name: 'agents', limit: drawingsForAgents, signal },
+		{ name: 'agents', limit: drawingsForAgents, isPatient: true, signal },
 	);
 }
 
@@ -176,12 +177,13 @@ export function createMcpEndpoint(options: McpEndpointOptions): McpEndpoint {
 
 	const handler = createMcpHandler(({ authInfo }) => {
 		const server = new McpServer(
-			{ name: 'chart', title: 'Chart', version: '1.1.0' }, // x-release-please-version
-			{ instructions: Instructions },
+			{ name: 'chart', title: 'Chart', version: runningVersion },
+			{ instructions: instructionsFor(runningVersion) },
 		);
 		const createContext = (signal: AbortSignal): ToolContext => ({
 			charts,
 			publicUrl,
+			version: runningVersion,
 			drawPicture: (page, options) => drawPicture(pictures, page, options, signal),
 			actor: (authInfo?.extra?.actor as Actor | undefined) ?? { kind: 'agent', name: 'Agent' },
 		});

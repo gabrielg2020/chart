@@ -10,7 +10,7 @@ import { DefaultAssetPaths } from '../services/render.ts';
 import { openTestDatabase } from '../testing/database.ts';
 import { TestPublicUrl } from '../testing/fixtures.ts';
 import { Logger } from '../utils/logger.ts';
-import { Instructions } from './instructions.ts';
+import { instructionsFor } from './instructions.ts';
 import { createMcpEndpoint, type McpEndpoint } from './server.ts';
 import { Tools } from './tools/index.ts';
 
@@ -190,7 +190,7 @@ describe('making and changing charts', () => {
 		);
 		const client = await connect('write');
 		const { id: chartId } = await makeChart(client);
-		const waiting = Array.from({ length: 4 }, () => call(client, 'view_chart', { chartId }));
+		const waiting = Array.from({ length: 24 }, () => call(client, 'view_chart', { chartId }));
 		for (const answer of waiting) answer.catch(() => undefined);
 		await vi.waitFor(async () => {
 			const seen = await call(client, 'view_chart', { chartId });
@@ -239,13 +239,37 @@ describe('making and changing charts', () => {
 			picture: false,
 		});
 		expect(answer.text).toContain('Added 1 shape');
+		const more = { chartId: owned.id, addShapes: [{ shape: 'aws.sqs' }], picture: false };
+		expect((await call(client, 'edit_chart', more)).text).not.toContain('Saved the chart');
+		events.pop();
 		expect(events).toEqual([
 			expect.objectContaining({ type: 'operations', actor: { kind: 'agent', name: 'Test agent' } }),
 		]);
 		const [version] = charts.listVersions(owned.id);
 		expect(version).toMatchObject({ reason: 'before-agent', nodeCount: 0 });
+		expect(answer.text).toContain(`restore_version with ${version?.id}`);
 		await call(client, 'restore_version', { chartId: owned.id, versionId: version?.id });
 		expect(charts.get(owned.id).nodeCount).toBe(0);
+	});
+
+	it('says when tidying chose the sides of lines again', async () => {
+		const client = await connect('write');
+		const { id: chartId } = await makeChart(client);
+		await call(client, 'edit_chart', {
+			chartId,
+			updateLines: [{ id: 'reads', fromSide: 'top' }],
+			picture: false,
+		});
+		const tidied = await call(client, 'tidy_chart', { chartId, picture: false });
+		expect(tidied.text).toContain('were chosen again');
+	});
+
+	it('says which version is running, in the instructions and in every list', async () => {
+		const client = await connect('read');
+		const { version } = client.getServerVersion() ?? {};
+		expect(version).toMatch(/^\d+\.\d+\.\d+/);
+		expect(client.getInstructions()).toContain(`Chart ${version}.`);
+		expect((await call(client, 'list_charts', {})).text).toContain(`Chart ${version} is running.`);
 	});
 
 	it('changes nothing when part of an edit is wrong', async () => {
@@ -323,7 +347,7 @@ describe('every tool', () => {
 
 describe('the instructions', () => {
 	it('only name shapes that exist', () => {
-		const named = Instructions.match(/\b(aws|gcp|general|brand)\.[a-z0-9-]+/g) ?? [];
+		const named = instructionsFor('1.0.0').match(/\b(aws|gcp|general|brand)\.[a-z0-9-]+/g) ?? [];
 		expect(named).toContain('general.decision');
 		expect(named.filter((id) => !findShape(id))).toEqual([]);
 	});

@@ -70,6 +70,17 @@ describe('newNodeSizeForText', () => {
 		}
 	});
 
+	it('keeps lines as they were typed', () => {
+		const text = '5. TestFlight, on the\nphones of the founders';
+		expect(linesIn('general.process', text)).toEqual(text.split('\n'));
+		expect(linesIn('general.terminator', text)).toEqual(text.split('\n'));
+	});
+
+	it('widens a start or end shape rather than make it tall', () => {
+		const node = createNode({ shape: 'general.terminator', text: 'First question left to answer' });
+		expect(newNodeSizeForText(node).height).toBe(node.height);
+	});
+
 	it('puts a heading on one line, however long it is', () => {
 		const heading = 'What happens from the moment an order arrives until it is delivered';
 		expect(linesIn('general.text', heading)).toEqual([heading]);

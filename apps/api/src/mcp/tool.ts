@@ -1,5 +1,5 @@
 import type { Actor, Chart } from '@chart/contract';
-import type { Id, Page } from '@chart/diagram';
+import type { ChartDocument, Id, Page } from '@chart/diagram';
 import type { z } from 'zod';
 import type { ChartService } from '../services/charts.ts';
 import { NotFoundError } from '../utils/errors.ts';
@@ -14,6 +14,8 @@ export interface ToolContext {
 	charts: ChartService;
 	actor: Actor;
 	publicUrl: string;
+	/** Of Chart itself. */
+	version: string;
 	drawPicture(page: Page, options: PictureOptions): Promise<Uint8Array>;
 }
 
@@ -53,6 +55,24 @@ export function openChart({ charts }: Pick<ToolContext, 'charts'>, id: Id): Char
 		);
 	}
 	return chart;
+}
+
+/** Changes a chart, and says so when a version was saved for the owner to go back to. */
+export function changeChart(
+	{ charts, actor }: Pick<ToolContext, 'charts' | 'actor'>,
+	id: Id,
+	change: (document: ChartDocument) => ChartDocument,
+): { chart: Chart; saved: string[] } {
+	const before = charts.listVersions(id)[0]?.id;
+	const chart = charts.edit(id, actor, change);
+	const newest = charts.listVersions(id)[0];
+	const hasSaved = newest !== undefined && newest.id !== before;
+	return {
+		chart,
+		saved: hasSaved
+			? [`Saved the chart as it was first. restore_version with ${newest.id} brings it back.`]
+			: [],
+	};
 }
 
 /** Agents see page names more readily than ids, so either will do. */

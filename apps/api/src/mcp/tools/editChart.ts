@@ -4,7 +4,7 @@ import { editPage, type PageEditResult } from '../../services/agents/pageEdit.ts
 import { InvalidRequestError } from '../../utils/errors.ts';
 import { describeResult } from '../describe.ts';
 import { ChartIdField, PageField, PictureField } from '../fields.ts';
-import { countOf, defineTool, findPage, openChart } from '../tool.ts';
+import { changeChart, countOf, defineTool, findPage, openChart } from '../tool.ts';
 
 export const EditChartTool = defineTool({
 	name: 'edit_chart',
@@ -26,7 +26,7 @@ export const EditChartTool = defineTool({
 		}
 		const pageId = findPage(openChart(context, chartId), page).id;
 		let result: PageEditResult | undefined;
-		const chart = context.charts.edit(chartId, context.actor, (document) => ({
+		const { chart, saved } = changeChart(context, chartId, (document) => ({
 			...document,
 			pages: document.pages.map((each) => {
 				if (each.id !== pageId) return each;
@@ -39,6 +39,7 @@ export const EditChartTool = defineTool({
 			`Edited ${JSON.stringify(chart.title)}.`,
 			...(changed > 0 ? [`Changed ${countOf(changed, 'thing')}.`] : []),
 			...(edit.remove.length > 0 ? [`Removed ${countOf(edit.remove.length, 'thing')}.`] : []),
+			...saved,
 		].join(' ');
 		return describeResult(summary, chart, pageId, context, {
 			picture,
