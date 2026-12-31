@@ -97,7 +97,53 @@ export function planLanes({ ids, links, frames }: FramedInput): FlowPlan {
 		}
 		top += Math.max(1, ...taken.values());
 	}
-	return new FlowPlanner({ ids, links: forward, isDown: false }).planAt(spots);
+	const plan = new FlowPlanner({ ids, links: forward, isDown: false }).planAt(spots);
+	const kept = new Set(forward);
+	const returns = links
+		.filter((link) => !kept.has(link))
+		.flatMap((link) => returnAbove(link, spots, frames) ?? []);
+	return { spots, links: [...withOwnCorners(plan.links, spots), ...returns] };
+}
+
+/** Two lines that leave for different lanes go their own ways from the start. */
+function withOwnCorners(
+	links: readonly PlannedLink[],
+	spots: ReadonlyMap<Id, Spot>,
+): PlannedLink[] {
+	const leaving = Map.groupBy(links, ({ from }) => from);
+	const sideOf = ({ from, to }: FlowLink): FlowSide | null => {
+		const [start, end] = [spots.get(from) as Spot, spots.get(to) as Spot];
+		if (end.across === start.across) return 'ahead';
+		const isInTheWay = [...spots.values()].some(({ along, across }) => {
+			const isBeside =
+				along === start.along && (across - start.across) * (across - end.across) <= 0;
+			const isBefore = across === end.across && along > start.along && along < end.along;
+			return (isBeside && across !== start.across) || isBefore;
+		});
+		if (isInTheWay) return null;
+		return end.across < start.across ? 'before' : 'after';
+	};
+	return links.map((link) => {
+		const pair = leaving.get(link.from) as PlannedLink[];
+		if (pair.length !== 2) return link;
+		const [one, other] = pair.map(sideOf);
+		if (!one || !other || one === other) return link;
+		return { ...link, leaves: { side: sideOf(link) as FlowSide, isShared: false } };
+	});
+}
+
+/** A line back within one lane goes over the shapes in it, from top to top. */
+function returnAbove(
+	link: FlowLink,
+	spots: ReadonlyMap<Id, Spot>,
+	frames: readonly (readonly Id[])[],
+): PlannedLink | null {
+	const frame = frames.find((members) => members.includes(link.from));
+	if (!frame?.includes(link.to)) return null;
+	const top = Math.min(...frame.map((id) => (spots.get(id) as Spot).across));
+	const isOnTop = [link.from, link.to].every((id) => spots.get(id)?.across === top);
+	const end: PlannedEnd = { side: 'before', isShared: false };
+	return isOnTop ? { ...link, leaves: end, arrives: end } : null;
 }
 
 /** Stages side by side, with their rows level. Null when lines lead back to an earlier stage. */

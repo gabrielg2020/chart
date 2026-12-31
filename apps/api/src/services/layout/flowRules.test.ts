@@ -301,6 +301,40 @@ describe('sides that were asked for', () => {
 	});
 });
 
+describe('lines between lanes', () => {
+	const lanes = ['lane:one', 'lane:two', 'lane:three'];
+
+	it('leave a question from different corners when they go different ways', async () => {
+		const { ends } = await arrange(
+			[...lanes, 'a in one', '?b in two', 'c in one', 'd in three'],
+			[
+				['a', 'b'],
+				['b', 'c', 'no'],
+				['b', 'd', 'yes'],
+			],
+		);
+		expect(ends('b-c').sides).toBe('top to left');
+		expect(ends('b-d').sides).toBe('bottom to left');
+	});
+
+	it('go back over the shapes in their lane, with room to do so', async () => {
+		const { ends, rect, page } = await arrange(
+			[...lanes, 'a in one', 'b in one', 'c in one', 'd in two', 'e in three'],
+			[
+				['a', 'b'],
+				['b', 'c'],
+				['c', 'd'],
+				['d', 'e'],
+				['c', 'a', 'again'],
+			],
+		);
+		expect(ends('c-a').sides).toBe('top to top');
+		const highest = Math.min(...(routePage(page).get('c-a')?.points ?? []).map(({ y }) => y));
+		expect(highest).toBeGreaterThan(rect('one').y);
+		expect(highest).toBeLessThan(rect('b').y);
+	});
+});
+
 describe('a heading', () => {
 	const lanes = ['lane:one', 'lane:two', 'a in one', 'b in two', 'c in one'];
 	const lines: LineInput[] = [

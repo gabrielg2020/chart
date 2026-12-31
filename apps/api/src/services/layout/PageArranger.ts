@@ -631,8 +631,17 @@ export class PageArranger {
 		const middles = this.#middles(items, plan, links, way, 'lanes');
 		const inner = this.#boxAround(items, middles);
 		const box: Box = { width: 0, height: 0, places: [] };
+		const laneOf = new Map(items.map((item) => [item.id, item.parent]));
+		const withReturns = new Set(
+			plan.links
+				.filter(({ leaves, arrives }) => leaves.side === 'before' && arrives.side === 'before')
+				.map(({ from }) => laneOf.get(from)),
+		);
 		for (const lane of members) {
-			const padding = this.#padding(lane);
+			const padding = { ...this.#padding(lane) };
+			if (withReturns.has(lane)) {
+				padding[isFlat ? 'top' : 'left'] += flowGaps[this.options.spacing].line / 2;
+			}
 			const least = this.#leastSize(lane);
 			const places = inner.places.filter(({ item }) => item.parent === lane);
 			const [low, high] = this.#span(places, isFlat ? 'y' : 'x');
