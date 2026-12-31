@@ -1,6 +1,7 @@
 import { getShape } from '@chart/catalogue';
 import type { LayoutDirection } from '@chart/contract';
 import {
+	type ChartEdge,
 	type ChartNode,
 	ContainerHeaderSize,
 	descendantIds,
@@ -23,6 +24,18 @@ import {
 	unionRects,
 } from '@chart/diagram';
 import type { ElkExtendedEdge, ElkNode, ElkPort } from 'elkjs/lib/elk.bundled.js';
+import { type Extent, placeSpots } from './flowPlaces.ts';
+import {
+	areLists,
+	arePairs,
+	type FlowLink,
+	type FlowPlan,
+	type FlowSide,
+	type PlannedEnd,
+	planFlow,
+	planLanes,
+	planStages,
+} from './flowPlan.ts';
 import {
 	type Box,
 	components,
@@ -52,6 +65,8 @@ export interface ArrangeOptions {
 	containers: 'together' | 'apart' | 'across';
 	/** Puts everything in rows, as if no line joined anything. Quick, whatever the size. */
 	ignoresLines?: boolean;
+	/** Places simple flows by plain rules, such as a straight main path, instead of through ELK. */
+	followsRules?: boolean;
 }
 
 export type ElkRunner = (graph: ElkNode) => Promise<ElkNode>;
@@ -106,6 +121,22 @@ const spacings = {
 	roomy: { layers: 84, siblings: 72, lines: 26, padding: 44 },
 } as const;
 
+/** Between the shapes of a flow that is placed by rules. */
+const flowGaps = {
+	compact: { steps: 52, lanes: 20, line: 36 },
+	normal: { steps: 72, lanes: 28, line: 48 },
+	roomy: { steps: 112, lanes: 56, line: 72 },
+} as const;
+
+type Side = Exclude<Extract<Endpoint, { type: 'node' }>['side'], 'auto'>;
+
+const sidesAlong: Record<LayoutDirection, Record<FlowSide, Side>> = {
+	right: { ahead: 'right', behind: 'left', before: 'top', after: 'bottom' },
+	left: { ahead: 'left', behind: 'right', before: 'top', after: 'bottom' },
+	down: { ahead: 'bottom', behind: 'top', before: 'left', after: 'right' },
+	up: { ahead: 'top', behind: 'bottom', before: 'left', after: 'right' },
+};
+
 const arrowheads: ReadonlySet<Marker> = new Set(['arrow', 'open-arrow', 'triangle']);
 
 const widestTitle = 420;
@@ -138,6 +169,9 @@ export class PageArranger {
 	readonly #sizes = new Map<Item, Size>();
 	/** Place of an item inside its parent, or on the page. */
 	readonly #places = new Map<Item, Point>();
+	/** Where the lines placed by rules meet their shapes, for the source and the target. */
+	readonly #ends = new Map<Id, Pick<ChartEdge, 'source' | 'target'>>();
+	#isTooTangled = false;
 	readonly #gaps: (typeof spacings)[ArrangeOptions['spacing']];
 
 	constructor(
@@ -170,6 +204,11 @@ export class PageArranger {
 		const whole = this.#stack([above, below]);
 		for (const { item, at } of whole?.places ?? []) this.#places.set(item, at);
 		return this.#withPlaces(moving, fixed, locked.length === 1 ? (locked[0] as Item) : null);
+	}
+
+	/** Whether rules were enough to place everything that lines join. */
+	get hasFollowedRules(): boolean {
+		return this.#ends.size > 0 && !this.#isTooTangled;
 	}
 
 	#startsAfresh(): boolean {
@@ -375,12 +414,21 @@ export class PageArranger {
 		const loose: Item[] = [];
 		const parts: { items: Item[]; rect: Rect }[] = [];
 		const together = this.options.containers === 'together' ? this.#reachingOut : new Set<Item>();
-		for (const items of components(members, this.#links.get(level) ?? [], together)) {
+		for (const items of this.#setsOf(members, level, together)) {
 			const [first] = items as [Item];
+			if (
+				this.options.followsRules &&
+				items.length > 1 &&
+				items.some((item) => together.has(item))
+			) {
+				this.#isTooTangled = true;
+			}
 			if (items.some((item) => together.has(item))) linked.push(...items);
 			else if (items.length === 1 && !first.children) loose.push(first);
 			else parts.push({ items, rect: unionRects(items.map((item) => item.rect)) as Rect });
 		}
+		const lanes = this.options.followsRules ? this.#arrangeLanes(members) : null;
+		if (lanes) return { linked: [], above: null, below: lanes };
 		const boxes: Box[] = [];
 		for (const { items } of this.#inReadingOrder(parts, ({ items }) => items)) {
 			boxes.push(await this.#arrangeTogether(items));
@@ -401,6 +449,20 @@ export class PageArranger {
 				this.#packLoose(loose.filter((item) => !isHeading(item))),
 			]),
 		};
+	}
+
+	/** Pairs in the same two lists belong together, even where no line joins them to the others. */
+	#setsOf(members: readonly Item[], level: Item | null, together: ReadonlySet<Item>): Item[][] {
+		const sets = components(members, this.#links.get(level) ?? [], together);
+		if (!this.options.followsRules) return sets;
+		const linksOf = (items: readonly Item[]): FlowLink[] =>
+			flowLinks(this.#linksAmong(items, level));
+		const isPart = (items: readonly Item[]): boolean =>
+			items.length > 1 && items.every((item) => !item.children) && arePairs(linksOf(items));
+		const parts = sets.filter(isPart);
+		if (parts.length < 2 || !parts.some((items) => areLists(linksOf(items)))) return sets;
+		const all = new Set(parts.flat());
+		return [members.filter((item) => all.has(item)), ...sets.filter((items) => !isPart(items))];
 	}
 
 	/**
@@ -453,6 +515,11 @@ export class PageArranger {
 
 	/** Arranges items that lines join to each other and to nothing else. */
 	async #arrangeTogether(items: readonly Item[]): Promise<Box> {
+		if (this.options.followsRules && items.length > 1) {
+			const box = this.#arrangeByRules(items);
+			if (box) return box;
+			this.#isTooTangled = true;
+		}
 		const links: Link[] = [];
 		const nodes = new Map<Item, ElkNode>();
 		const strips = new Map<Item, Level>();
@@ -499,6 +566,258 @@ export class PageArranger {
 			}),
 		) as Rect;
 		return { width, height, places: shiftPlaces(places, { x: -x, y: -y }) };
+	}
+
+	#arrangeByRules(items: readonly Item[]): Box | null {
+		const level = items[0]?.parent ?? null;
+		if (items.some((item) => item.children)) return this.#arrangeStages(items);
+		const links = this.#linksAmong(items, level);
+		const plan = planFlow({
+			ids: items.map(({ id }) => id),
+			links: flowLinks(links),
+			isDown: !this.#flowIn(level).isSideways,
+		});
+		if (!plan) return null;
+		const direction = this.#directionIn(level);
+		const middles = this.#middles(items, plan, links, direction);
+		this.#noteEnds(plan, links, direction);
+		return this.#boxAround(items, middles);
+	}
+
+	#directionIn(level: Item | null): LayoutDirection {
+		const { direction, containers } = this.options;
+		return level !== null && containers === 'across' ? acrossFlow[direction] : direction;
+	}
+
+	/** Lanes are as long as each other and lie side by side, with the steps running along them. */
+	#arrangeLanes(members: readonly Item[]): Box | null {
+		const frames = new Set(members.map((item) => this.#frameOf(item)));
+		const [frame] = frames;
+		if (members.length < 2 || frames.size > 1) return null;
+		if (frame !== 'swimlane-horizontal' && frame !== 'swimlane-vertical') return null;
+		const found = this.#framed(members);
+		if (!found || found.links.length === 0) return null;
+		const { items, links, frames: contents } = found;
+		const isFlat = frame === 'swimlane-horizontal';
+		const { direction } = this.options;
+		const isReversed = direction === 'left' || direction === 'up';
+		const way: LayoutDirection = isFlat
+			? isReversed
+				? 'left'
+				: 'right'
+			: isReversed
+				? 'up'
+				: 'down';
+		const plan = planLanes({
+			ids: items.map(({ id }) => id),
+			links: flowLinks(links),
+			frames: contents,
+		});
+		const middles = this.#middles(items, plan, links, way, 'lanes');
+		const inner = this.#boxAround(items, middles);
+		const box: Box = { width: 0, height: 0, places: [] };
+		for (const lane of members) {
+			const padding = this.#padding(lane);
+			const least = this.#leastSize(lane);
+			const places = inner.places.filter(({ item }) => item.parent === lane);
+			const [low, high] = this.#span(places, isFlat ? 'y' : 'x');
+			const content = isFlat
+				? { width: inner.width, height: high - low }
+				: { width: high - low, height: inner.height };
+			const size = {
+				width: Math.max(least.width, content.width + padding.left + padding.right),
+				height: Math.max(least.height, content.height + padding.top + padding.bottom),
+			};
+			this.#sizes.set(lane, size);
+			const slack = isFlat ? size.height - content.height : size.width - content.width;
+			const start = isFlat ? padding.top : padding.left;
+			const spare =
+				(slack - (isFlat ? padding.top + padding.bottom : padding.left + padding.right)) / 2;
+			for (const { item, at } of places) {
+				this.#places.set(
+					item,
+					isFlat
+						? { x: padding.left + at.x, y: start + spare + at.y - low }
+						: { x: start + spare + at.x - low, y: padding.top + at.y },
+				);
+			}
+			box.places.push({
+				item: lane,
+				at: isFlat ? { x: 0, y: box.height } : { x: box.width, y: 0 },
+			});
+			if (isFlat) box.height += size.height;
+			else box.width += size.width;
+			if (isFlat) box.width = Math.max(box.width, size.width);
+			else box.height = Math.max(box.height, size.height);
+		}
+		for (const lane of members) {
+			// An empty lane is made as long as the others too.
+			lane.children ??= [];
+			const size = this.#sizeOf(lane);
+			this.#sizes.set(
+				lane,
+				isFlat ? { ...size, width: box.width } : { ...size, height: box.height },
+			);
+		}
+		this.#noteEnds(plan, links, way);
+		return box;
+	}
+
+	/** Containers that lead from one to the next, with the rows in them level. */
+	#arrangeStages(stages: readonly Item[]): Box | null {
+		const level = stages[0]?.parent ?? null;
+		if (!this.#flowIn(level).isSideways) return null;
+		if (stages.some((stage) => !stage.children)) return null;
+		const found = this.#framed(stages);
+		if (!found) return null;
+		const { items, links, frames } = found;
+		const plan = planStages({ ids: items.map(({ id }) => id), links: flowLinks(links), frames });
+		if (!plan) return null;
+		const direction = this.#directionIn(level);
+		const inner = this.#boxAround(items, this.#middles(items, plan, links, direction, 'stages'));
+		const box: Box = { width: 0, height: 0, places: [] };
+		const rects = stages.map((stage) => {
+			const padding = this.#padding(stage);
+			const least = this.#leastSize(stage);
+			const places = inner.places.filter(({ item }) => item.parent === stage);
+			const [left, right] = this.#span(places, 'x');
+			const [, bottom] = this.#span(places, 'y');
+			const width = Math.max(least.width, right - left + padding.left + padding.right);
+			const spare = (width - (right - left) - padding.left - padding.right) / 2;
+			const height = Math.max(least.height, bottom + padding.top + padding.bottom);
+			this.#sizes.set(stage, { width, height });
+			const start = left - padding.left - spare;
+			for (const { item, at } of places) {
+				this.#places.set(item, { x: at.x - start, y: at.y + padding.top });
+			}
+			return { stage, start, width, height };
+		});
+		const start = Math.min(...rects.map((rect) => rect.start));
+		for (const rect of rects) {
+			box.places.push({ item: rect.stage, at: { x: rect.start - start, y: 0 } });
+			box.width = Math.max(box.width, rect.start - start + rect.width);
+			box.height = Math.max(box.height, rect.height);
+		}
+		this.#noteEnds(plan, links, direction);
+		return box;
+	}
+
+	/** What containers hold and the lines among all of it, unless there is more to it than that. */
+	#framed(containers: readonly Item[]): { items: Item[]; links: Link[]; frames: Id[][] } | null {
+		const items = containers.flatMap((container) => container.children ?? []);
+		if (items.some((item) => item.children)) return null;
+		const level = containers[0]?.parent ?? null;
+		const links = [
+			...this.#linksAmong(containers, level),
+			...containers.flatMap((container) => this.#links.get(container) ?? []),
+		];
+		const known = new Set(items);
+		if (links.some(({ from, to }) => !known.has(from) || !known.has(to))) return null;
+		const frames = containers.map(({ children }) => (children ?? []).map(({ id }) => id));
+		return { items, links, frames };
+	}
+
+	#frameOf(item: Item): string | null {
+		if (item.isLocked || item.nodeIds.length > 1) return null;
+		const shape = getShape(this.#node(item.id).shape);
+		return shape.kind === 'container' ? shape.frame : null;
+	}
+
+	#span(places: Box['places'], axis: 'x' | 'y'): [number, number] {
+		if (places.length === 0) return [0, 0];
+		const size = axis === 'x' ? 'width' : 'height';
+		const ends = places.map(({ item, at }) => [at[axis], at[axis] + item.rect[size]] as const);
+		return [Math.min(...ends.map(([low]) => low)), Math.max(...ends.map(([, high]) => high))];
+	}
+
+	/** The middle of the picture of an item, measured from where the item starts. */
+	#middleOf(item: Item): Point {
+		const [id] = item.nodeIds as [Id];
+		const rect = item.nodeIds.length === 1 ? nodeRect(this.#node(id)) : item.rect;
+		const { x, y } = rectCentre(rect);
+		return { x: x - item.rect.x, y: y - item.rect.y };
+	}
+
+	#middles(
+		items: readonly Item[],
+		plan: FlowPlan,
+		links: readonly Link[],
+		direction: LayoutDirection,
+		frames: 'lanes' | 'stages' | null = null,
+	): Map<Id, Point> {
+		const { isSideways, isReversed } = flows[direction];
+		const itemOf = new Map(items.map((item) => [item.id, item]));
+		const extents = new Map<Id, Extent>();
+		for (const item of items) {
+			const { x, y } = this.#middleOf(item);
+			const flat = [x, item.rect.width - x] as const;
+			const upright = [y, item.rect.height - y] as const;
+			const along = isSideways ? flat : upright;
+			extents.set(item.id, {
+				along: isReversed ? [along[1], along[0]] : along,
+				across: isSideways ? upright : flat,
+			});
+		}
+		const edges = new Map(links.map(({ edge }) => [edge.id, edge]));
+		const places = placeSpots(plan, {
+			extents,
+			gaps: flowGaps[this.options.spacing],
+			textOf: ({ id }) => {
+				const { width, height } = edgeTextSize(edges.get(id) as ChartEdge);
+				if (width === 0) return { along: 0, across: 0 };
+				const [flat, upright] = [width + lineBesideText, height + lineAboveText];
+				return isSideways ? { along: flat, across: upright } : { along: upright, across: flat };
+			},
+			between: (a, b) => {
+				const [one, other] = [a, b].map((id) => itemOf.get(id)?.parent ?? null);
+				if (one === other || !one || !other || !frames) return { along: 0, across: 0 };
+				const isFlat = (frames === 'stages') === isSideways;
+				const room = [one, other].reduce((sum, frame) => {
+					const { left, right, top, bottom } = this.#padding(frame);
+					return sum + (isFlat ? left + right : top + bottom) / 2;
+				}, 0);
+				return frames === 'stages' ? { along: room, across: 0 } : { along: 0, across: room };
+			},
+			hasFrames: frames !== null,
+		});
+		return new Map(
+			[...places].map(([id, { x, y }]) => {
+				const along = isReversed ? -x : x;
+				return [id, isSideways ? { x: along, y } : { x: y, y: along }];
+			}),
+		);
+	}
+
+	#boxAround(items: readonly Item[], middles: ReadonlyMap<Id, Point>): Box {
+		const places = items.map((item) => {
+			const [middle, inside] = [middles.get(item.id) as Point, this.#middleOf(item)];
+			return { item, at: { x: middle.x - inside.x, y: middle.y - inside.y } };
+		});
+		const { x, y, width, height } = unionRects(
+			places.map(({ item, at }) => ({ ...item.rect, ...at })),
+		) as Rect;
+		return { width, height, places: shiftPlaces(places, { x: -x, y: -y }) };
+	}
+
+	#noteEnds(plan: FlowPlan, links: readonly Link[], direction: LayoutDirection): void {
+		const known = new Map(links.map((link) => [link.edge.id, link]));
+		const endAt = (nodeId: Id, item: Item, { side, isShared }: PlannedEnd): Endpoint => ({
+			type: 'node',
+			nodeId,
+			// A group has its lines at the shape in it that they belong to, wherever that is.
+			side: item.nodeIds.length > 1 ? 'auto' : sidesAlong[direction][side],
+			offset: isShared && item.nodeIds.length === 1 ? 0.5 : null,
+		});
+		for (const { id, leaves, arrives } of plan.links) {
+			const { edge, from, to, fromNode, toNode } = known.get(id) as Link;
+			const first = endAt(fromNode, from, leaves);
+			const last = endAt(toNode, to, arrives);
+			const isDrawnBack = edge.source.type === 'node' && edge.source.nodeId !== fromNode;
+			this.#ends.set(
+				id,
+				isDrawnBack ? { source: last, target: first } : { source: first, target: last },
+			);
+		}
 	}
 
 	#placeOf(item: Item): Point {
@@ -938,6 +1257,7 @@ export class PageArranger {
 				...edge,
 				source: freshEnd(source, shift),
 				target: freshEnd(target, shift),
+				...this.#ends.get(edge.id),
 				waypoints: [],
 				labelPosition: null,
 			};
@@ -955,6 +1275,10 @@ export class PageArranger {
 			.sort((a, b) => a.width * a.height - b.width * b.height);
 		return container ? shiftOf(container.id) : { x: 0, y: 0 };
 	}
+}
+
+function flowLinks(links: readonly Link[]): FlowLink[] {
+	return links.map(({ edge, from, to }) => ({ id: edge.id, from: from.id, to: to.id }));
 }
 
 /** Every place ELK found, each measured from the container it is in. */
