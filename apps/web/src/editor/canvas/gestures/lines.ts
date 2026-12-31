@@ -6,14 +6,20 @@ import {
 	type EdgeRoute,
 	type Endpoint,
 	type Id,
+	type Join,
+	joinAt,
 	moveSegment,
 	newId,
+	nodeAnchor,
 	type Page,
 	type Point,
 	patchEdges,
+	type RouteMap,
+	routePage,
 } from '@chart/diagram';
 import { currentPage } from '../../state/EditorContext.ts';
 import type { CanvasController } from '../CanvasController.ts';
+import type { ConnectTarget } from '../canvasUi.ts';
 import { type Attachment, addConnectedShape, attachmentAt } from '../connect.ts';
 import { GridSize } from '../settings.ts';
 import { distanceBetween, type Gesture, type PointerInput, subtract } from './types.ts';
@@ -39,6 +45,27 @@ function canJoin(source: Endpoint, target: Endpoint): boolean {
 
 const shortestLoose = 12;
 
+type JoinEnd = (endpoint: Endpoint, other: Endpoint | null) => Join;
+
+/** Joins ends to the lines that were there when a drag started, not counting the dragged one. */
+function joinerFor(page: Page, dragged?: Id): JoinEnd {
+	const others = { ...page.edges };
+	if (dragged !== undefined) delete others[dragged];
+	const before = { ...page, edges: others };
+	let routes: RouteMap | undefined;
+	return (endpoint, other) => {
+		routes ??= routePage(before);
+		return joinAt(before, routes, endpoint, other);
+	};
+}
+
+/** Marks the exact place that an end will have. */
+function targetOf(page: Page, target: ConnectTarget | null, endpoint: Endpoint): typeof target {
+	const node = target && page.nodes[target.nodeId];
+	if (!node || endpoint.type !== 'node' || endpoint.side === 'auto') return target;
+	return { ...target, at: nodeAnchor(node, endpoint.side, endpoint.offset ?? 0.5) };
+}
+
 /** Draws a new line from one end that is already decided. */
 export function drawLineGesture(
 	controller: CanvasController,
@@ -47,6 +74,7 @@ export function drawLineGesture(
 ): Gesture {
 	const { editor, viewport } = controller.stores;
 	const id = newId();
+	const join = joinerFor(controller.page);
 	let attachment: Attachment = { endpoint: source, target: null };
 
 	const attach = (input: PointerInput): Attachment => {
@@ -62,9 +90,13 @@ export function drawLineGesture(
 		scrollsAtEdges: true,
 		move(input) {
 			attachment = attach(input);
-			const edge = createEdge({ id, source, target: attachment.endpoint });
-			editor.actions.preview((page) => addEdge(page, edge));
-			controller.ui.setState({ connectTarget: attachment.target });
+			const start = join(source, attachment.endpoint);
+			const end = join(attachment.endpoint, source);
+			const edge = createEdge({ id, source: start.endpoint, target: end.endpoint });
+			editor.actions.preview((page) => addEdge(end.apply(start.apply(page)), edge));
+			controller.ui.setState({
+				connectTarget: targetOf(controller.page, attachment.target, end.endpoint),
+			});
 		},
 		finish(input) {
 			editor.actions.setTool('select');
@@ -79,7 +111,7 @@ export function drawLineGesture(
 			} else if (source.type === 'point') {
 				editor.actions.commitPreview({ select: [id] });
 			} else {
-				offerShape(controller, source, id, input.chart);
+				offerShape(controller, join(source, null), id, input.chart);
 			}
 		},
 		cancel: () => editor.actions.cancelPreview(),
@@ -93,7 +125,8 @@ function isOver(controller: CanvasController, nodeId: Id, point: Point): boolean
 }
 
 /** Leaves the line hanging while a shape is chosen for its loose end. */
-function offerShape(controller: CanvasController, source: Endpoint, edgeId: Id, at: Point): void {
+function offerShape(controller: CanvasController, start: Join, edgeId: Id, at: Point): void {
+	const { endpoint: source } = start;
 	const { actions } = controller.stores.editor;
 	const from = source.type === 'node' ? controller.page.nodes[source.nodeId]?.shape : undefined;
 	controller.openPicker(at, {
@@ -101,7 +134,7 @@ function offerShape(controller: CanvasController, source: Endpoint, edgeId: Id, 
 		onPick: (shapeId) => {
 			const node = newId();
 			actions.change(
-				(page) => addConnectedShape(page, source, at, shapeId, { node, edge: edgeId }),
+				(page) => addConnectedShape(start.apply(page), source, at, shapeId, { node, edge: edgeId }),
 				{ select: [node] },
 			);
 		},
@@ -117,6 +150,7 @@ export function reconnectGesture(
 ): Gesture {
 	const { editor, viewport } = controller.stores;
 	const other = end === 'source' ? edge.target : edge.source;
+	const join = joinerFor(controller.page, edge.id);
 	return {
 		name: 'line',
 		cursor: 'crosshair',
@@ -125,13 +159,18 @@ export function reconnectGesture(
 			const page = currentPage(editor.getState());
 			const found = attachmentAt(page, input.chart, viewport.getState().viewport.zoom);
 			const usable = canJoin(other, found.endpoint);
-			const endpoint: Endpoint = usable ? found.endpoint : { type: 'point', ...input.chart };
+			const { endpoint, apply } = join(
+				usable ? found.endpoint : { type: 'point', ...input.chart },
+				other,
+			);
 			// Bends made for the old place rarely suit the new one.
 			const waypoints = edge.routing === 'orthogonal' ? [] : edge.waypoints;
 			editor.actions.preview((current) =>
-				patchEdges(current, [edge.id], { [end]: endpoint, waypoints }),
+				patchEdges(apply(current), [edge.id], { [end]: endpoint, waypoints }),
 			);
-			controller.ui.setState({ connectTarget: usable ? found.target : null });
+			controller.ui.setState({
+				connectTarget: usable ? targetOf(page, found.target, endpoint) : null,
+			});
 		},
 		finish: () => editor.actions.commitPreview(),
 		cancel: () => editor.actions.cancelPreview(),

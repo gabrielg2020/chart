@@ -3,6 +3,7 @@ import { type Box, roundCoordinate } from './box.ts';
 import { channelAround, TightMargin } from './channel.ts';
 import { type Effort, workDone } from './effort.ts';
 import { compareHands, isLeftLower, type Leg, legsOf } from './handedness.ts';
+import { pointsFrom } from './joins.ts';
 import { type Range, rangeBesideTitles } from './titles.ts';
 
 /** Space between lines that share a corridor. */
@@ -40,6 +41,8 @@ export interface SpacedLine {
 	titles: readonly Box[];
 	/** Follows bends set by hand, so other lines make way for it instead. */
 	isPinned: boolean;
+	/** Names of the places where it shares its end with other lines, for its source and target. */
+	joins: [string | null, string | null];
 }
 
 /** A straight part of a line, seen as something that can move sideways. */
@@ -60,6 +63,8 @@ interface Run {
 	placed: number;
 	/** The rest of the line from here towards its lower and its higher end, once it is needed. */
 	legs: [Leg[] | null, Leg[] | null];
+	/** Runs of joined lines that are drawn as one with this, and move along with it. */
+	joined: Run[];
 }
 
 interface Ordered {
@@ -91,7 +96,12 @@ function spaceOutRuns(lines: readonly SpacedLine[], isUpright: boolean, effort: 
 			settle(orderRuns(cluster, isUpright, effort), effort);
 		}
 	}
-	for (const run of runs) if (run.placed !== run.at) moveRun(run, isUpright);
+	for (const run of runs) {
+		if (run.placed === run.at) continue;
+		for (const { line, index } of [run, ...run.joined]) {
+			moveRun(line, index, run.placed, isUpright);
+		}
+	}
 }
 
 function collectRuns(lines: readonly SpacedLine[], isUpright: boolean): Run[] {
@@ -118,10 +128,54 @@ function collectRuns(lines: readonly SpacedLine[], isUpright: boolean): Run[] {
 				hasLimits: false,
 				placed: at,
 				legs: [null, null],
+				joined: [],
 			});
 		}
 	}
-	return runs;
+	return withJoinedRuns(runs);
+}
+
+/**
+ * Lines from one shared place are one line for as long as they have come the same way, including
+ * where they turn off to different sides.
+ */
+function withJoinedRuns(runs: Run[]): Run[] {
+	const leaders = new Map<string, Run>();
+	const leaderOf = new Map<Run, Run>();
+	const find = (run: Run): Run => {
+		let leader = run;
+		while (leaderOf.has(leader)) leader = leaderOf.get(leader) as Run;
+		return leader;
+	};
+	for (const run of runs) {
+		for (const which of [0, 1] as const) {
+			const join = run.line.joins[which];
+			if (join === null) continue;
+			const { points } = run.line;
+			const steps = which === 0 ? run.index : points.length - 2 - run.index;
+			const way = pointsFrom(points, which).slice(0, steps + 1);
+			const key = `${join} ${way.map(({ x, y }) => `${x},${y}`).join(' ')}`;
+			const leader = find(leaders.get(key) ?? run);
+			const own = find(run);
+			if (leader !== own) leaderOf.set(own, leader);
+			leaders.set(key, leader);
+		}
+	}
+	if (leaderOf.size === 0) return runs;
+	for (const run of leaderOf.keys()) {
+		const leader = find(run);
+		leader.joined.push(run);
+		leader.from = Math.min(leader.from, run.from);
+		leader.to = Math.max(leader.to, run.to);
+	}
+	return runs.filter((run) => !leaderOf.has(run));
+}
+
+function sharesLine(a: Run, b: Run): boolean {
+	if (a.line === b.line) return true;
+	if (a.joined.length === 0 && b.joined.length === 0) return false;
+	const lines = new Set([a, ...a.joined].map(({ line }) => line));
+	return [b, ...b.joined].some(({ line }) => lines.has(line));
 }
 
 function isSideBySide(a: Run, b: Run): boolean {
@@ -145,7 +199,7 @@ function mergeClusters(
 		for (let second = first + 1; second < runs.length; second++) {
 			const b = runs[second] as Run;
 			if (b.placed - a.placed >= smallestGap) break;
-			if (a.line === b.line || !isSideBySide(a, b)) continue;
+			if (!isSideBySide(a, b) || sharesLine(a, b)) continue;
 			const clusterA = clusterOf.get(a) ?? [a];
 			const clusterB = clusterOf.get(b) ?? [b];
 			if (clusterA === clusterB) continue;
@@ -171,8 +225,25 @@ function byPlace(a: Run, b: Run): number {
 	);
 }
 
-/** Works out how far a run can move without hitting a shape or upsetting its neighbours. */
+/** Works out how far a run can move, which is only as far as every line drawn along it can. */
 function setLimits(run: Run, isUpright: boolean): void {
+	setOwnLimits(run, isUpright);
+	for (const other of run.joined) {
+		setOwnLimits(other, isUpright);
+		run.low = Math.max(run.low, other.low);
+		run.high = Math.min(run.high, other.high);
+		run.mobility = Math.min(run.mobility, other.mobility);
+		const { overTitles } = other;
+		if (run.overTitles || overTitles) {
+			const own = run.overTitles ?? { from: run.low, to: run.high };
+			const its = overTitles ?? { from: other.low, to: other.high };
+			run.overTitles = { from: Math.max(own.from, its.from), to: Math.min(own.to, its.to) };
+		}
+	}
+}
+
+/** Works out how far a run can move without hitting a shape or upsetting its neighbours. */
+function setOwnLimits(run: Run, isUpright: boolean): void {
 	const { line, index, at } = run;
 	run.hasLimits = true;
 	if (line.isPinned) return;
@@ -348,7 +419,7 @@ function pairsOf(ordered: readonly Ordered[]): Pair[] {
 
 function isCrowded(pairs: readonly Pair[]): boolean {
 	return pairs.some(
-		({ higher, lower }) => higher.placed - lower.placed < leastGap && higher.line !== lower.line,
+		({ higher, lower }) => higher.placed - lower.placed < leastGap && !sharesLine(higher, lower),
 	);
 }
 
@@ -386,8 +457,7 @@ function pushApart(pairs: readonly Pair[], strength: number, rounds: number): bo
 	return false;
 }
 
-function moveRun(run: Run, isUpright: boolean): void {
-	const { line, index, placed } = run;
+function moveRun(line: SpacedLine, index: number, placed: number, isUpright: boolean): void {
 	const points = [...line.points];
 	const last = points.length - 1;
 	for (const at of [index, index + 1]) {

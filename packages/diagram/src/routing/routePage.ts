@@ -34,6 +34,7 @@ import {
 	slideRange,
 } from './ends.ts';
 import { detectFlow } from './flow.ts';
+import { type JoinableLine, joinLines } from './joins.ts';
 import { type LabelledLine, placeLabels } from './labels.ts';
 import { MarkerLength, markerGap, markerScale } from './markers.ts';
 import { curveThrough, roundedPath, straightPath, traceCubics } from './path.ts';
@@ -378,12 +379,13 @@ function finishLines(
 	{ solids, effort }: Scene,
 	previous: { page: Page; routes: RouteMap } | undefined,
 ): RouteMap {
-	const spaced = new Map<Plan, SpacedLine>();
+	const spaced = new Map<Plan, SpacedLine & JoinableLine>();
 	for (const plan of plans) {
 		const { edge, ends, final } = plan;
 		if (edge.routing !== 'orthogonal') continue;
 		spaced.set(plan, {
 			id: edge.id,
+			ends,
 			points: final.points,
 			slides: [
 				slideFor(ends[0], final.source, final.bodies),
@@ -393,8 +395,10 @@ function finishLines(
 			bodies: final.bodies,
 			titles: final.titles,
 			isPinned: edge.waypoints.length > 0,
+			joins: [null, null],
 		});
 	}
+	joinLines([...spaced.values()]);
 	spaceOutLines([...spaced.values()], effort);
 	const drawn = plans.map((plan) => {
 		const old = previous?.routes.get(plan.edge.id);

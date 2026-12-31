@@ -7,6 +7,7 @@ export * from './edit/change.ts';
 export * from './edit/clipboard.ts';
 export * from './edit/containers.ts';
 export * from './edit/group.ts';
+export * from './edit/join.ts';
 export * from './edit/move.ts';
 export * from './edit/order.ts';
 export * from './edit/snap.ts';
