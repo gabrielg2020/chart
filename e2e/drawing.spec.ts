@@ -202,6 +202,36 @@ test('joins a new shape by dropping a line on empty canvas', async ({ page }) =>
 	expect(added?.source).toMatchObject({ type: 'node', side: 'bottom' });
 });
 
+test('joins lines that are drawn from the same dot, and undoes that in one go', async ({
+	page,
+}) => {
+	const size = { width: 140, height: 70 };
+	await openWith(page, [
+		{ id: 'q', shape: 'general.decision', x: 0, y: 100, width: 140, height: 100, text: 'Paid?' },
+		{ id: 'yes', shape: 'general.process', x: 300, y: 0, ...size, text: 'Pack' },
+		{ id: 'no', shape: 'general.process', x: 300, y: 230, ...size, text: 'Cancel' },
+	]);
+	const drawTo = async (id: string): Promise<void> => {
+		await canvas(page).click({ position: { x: 20, y: 20 } });
+		const question = await centreOf(shape(page, 'q'));
+		await page.mouse.move(question.x, question.y);
+		const dot = page.locator('[data-connection-point="right"]');
+		await expect(dot).toBeVisible();
+		await drag(page, await centreOf(dot), await centreOf(shape(page, id)));
+	};
+	const starts = async (): Promise<unknown[]> =>
+		Object.values((await savedPage(page)).edges).map(({ source }) => source);
+	const spread = { type: 'node', nodeId: 'q', side: 'right', offset: null };
+	const joined = { ...spread, offset: 0.5 };
+
+	await drawTo('yes');
+	await expect.poll(starts).toEqual([spread]);
+	await drawTo('no');
+	await expect.poll(starts).toEqual([joined, joined]);
+	await page.keyboard.press('Control+z');
+	await expect.poll(starts).toEqual([spread]);
+});
+
 test('drops shapes into a container, which then takes them along', async ({ page }) => {
 	const chart = await importMermaid(
 		page.request,

@@ -36,7 +36,7 @@ export function connectionPoint(node: ChartNode, side: Side, zoom: number): Poin
 	return { x: anchor.x + Outward[side].x * gap, y: anchor.y + Outward[side].y * gap };
 }
 
-/** The part of a side where an end counts as in the middle, so that lines there share the side. */
+/** The part of a side where an end counts as in the middle, so that a line there goes straight when it can. */
 const middleReach = 10;
 
 function sideNear(node: ChartNode, point: Point, zoom: number): Side | null {
