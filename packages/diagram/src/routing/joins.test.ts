@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { edgeTextSize } from '../geometry/edgeText.ts';
 import type { ChartEdge, Endpoint, Point, Side } from '../model/schema.ts';
 import { routePage } from './routePage.ts';
 import { box, crossesBox, line, moveNode, pageOf, routeOf } from './testing.ts';
@@ -100,6 +101,21 @@ describe('lines that end in the same place', () => {
 		const routes = routePage(pageOf(nodes, edges));
 		for (const [row, { id }] of edges.entries()) {
 			expect(routeOf(routes, id).labelPoint.y, id).toBe(row * 100 + 30);
+		}
+	});
+
+	it('split up soon enough for a long text to fit on its own part', () => {
+		const text = 'a rather long answer';
+		const edges = [0, 1, 2].map((row) =>
+			line(`e${row}`, 'q', `r${row}`, { source: at('q', 'right'), text }),
+		);
+		const routes = routePage(pageOf([question, ...columnOf(640, 3, 'r')], edges));
+		const turn = turnOf(routeOf(routes, 'e0').points) as number;
+		expect(turnOf(routeOf(routes, 'e2').points)).toBe(turn);
+		for (const [row, edge] of edges.entries()) {
+			const { labelPoint } = routeOf(routes, edge.id);
+			expect(labelPoint.y).toBe(row * 100 + 30);
+			expect(labelPoint.x - edgeTextSize(edge).width / 2).toBeGreaterThan(turn);
 		}
 	});
 

@@ -62,11 +62,16 @@ describe('newNodeSizeForText', () => {
 	it('stays near the usual width when no width will do', () => {
 		const text = 'Checks the waitlist signature, then forwards the request to the right region';
 		for (const { id, kind } of Shapes) {
-			if (kind !== 'shape') continue;
+			if (kind !== 'shape' || id === 'general.text') continue;
 			const node = createNode({ shape: id, text });
 			const [usual, roomier] = [nodeSizeForText(node), newNodeSizeForText(node)];
 			expect(roomier.width, id).toBeGreaterThanOrEqual(usual.width);
 			expect(roomier.width, id).toBeLessThanOrEqual(usual.width + 80);
 		}
+	});
+
+	it('puts a heading on one line, however long it is', () => {
+		const heading = 'What happens from the moment an order arrives until it is delivered';
+		expect(linesIn('general.text', heading)).toEqual([heading]);
 	});
 });

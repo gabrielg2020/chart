@@ -12,10 +12,14 @@ export interface JoinableLine {
 	isPinned: boolean;
 	/** Names of the places it shares with other lines, for its source and its target. */
 	joins: [string | null, string | null];
+	/** Line that its text needs to itself, along a run that goes sideways and one that goes up. */
+	textRoom: { sideways: number; upright: number };
 }
 
 /** Space kept beside a run that moves to turn off with the others. */
 const besideRun = 6;
+/** The least that shared line shows before it splits up. */
+const leastShared = 24;
 
 /**
  * Finds the lines whose ends were put in the very same place on a shape, and lets them turn off
@@ -69,16 +73,43 @@ function turnTogether(group: readonly { line: JoinableLine; which: 0 | 1 }[]): v
 	const first = turning.toSorted((a, b) => depth(a) - depth(b))[0];
 	if (!first) return;
 	const level = first.points[1] as Point;
+	const sooner = levelForTexts(group, level);
+	const isFree = turning.every(({ line, points }) => !isBlocked(line, points, sooner));
+	const chosen = isFree ? sooner : level;
 	for (const { line, which, points } of turning) {
-		const moved = turnAt(points, level);
-		if (samePoints(moved, points)) continue;
-		const [, corner, next] = moved as [Point, Point, Point];
-		const strips = [boxAlong(corner, next), boxAlong(next, points[2] as Point)];
-		const isBlocked = [...line.bodies, ...line.titles].some((box) =>
-			strips.some((strip) => boxesOverlap(box, strip)),
-		);
-		if (!isBlocked) line.points = pointsFrom(moved, which);
+		const moved = turnAt(points, chosen);
+		if (samePoints(moved, points) || isBlocked(line, points, chosen)) continue;
+		line.points = pointsFrom(moved, which);
 	}
+}
+
+/** Where to turn so that every text fits on the part that belongs to its own line. */
+function levelForTexts(
+	group: readonly { line: JoinableLine; which: 0 | 1 }[],
+	level: Point,
+): Point {
+	const start = group[0]?.line.points.at(-group[0].which) as Point;
+	const isUpright = start.x === level.x;
+	const axis = isUpright ? 'y' : 'x';
+	const shared = Math.abs(level[axis] - start[axis]);
+	const way = Math.sign(level[axis] - start[axis]);
+	const wanted = group.map(({ line, which }) => {
+		const points = pointsFrom(line.points, which);
+		const end = points.length === 2 ? points[1] : canTurnSooner(points) ? points[3] : undefined;
+		const room = isUpright ? line.textRoom.upright : line.textRoom.sideways;
+		if (!end || room === 0) return shared;
+		return (end[axis] - start[axis]) * way - room;
+	});
+	const depth = Math.min(shared, Math.max(leastShared, Math.min(...wanted)));
+	return { ...level, [axis]: start[axis] + depth * way };
+}
+
+function isBlocked(line: JoinableLine, points: readonly Point[], level: Point): boolean {
+	const [, corner, next] = turnAt(points, level) as [Point, Point, Point];
+	const strips = [boxAlong(corner, next), boxAlong(next, points[2] as Point)];
+	return [...line.bodies, ...line.titles].some((box) =>
+		strips.some((strip) => boxesOverlap(box, strip)),
+	);
 }
 
 function turnAt(points: readonly Point[], level: Point): Point[] {

@@ -1,3 +1,4 @@
+import { edgeTextSize } from '../geometry/edgeText.ts';
 import {
 	type ChartEdge,
 	type Endpoint,
@@ -85,6 +86,8 @@ interface Memory {
 
 const memories = new WeakMap<RouteMap, Memory>();
 const defaultStrokeWidth = 1.5;
+/** Line that shows on both sides of a text on a joined line. */
+const lineBesideText = 12;
 
 /**
  * Works out where every line on a page runs. The result depends on the page alone: `previous` only
@@ -396,6 +399,7 @@ function finishLines(
 			titles: final.titles,
 			isPinned: edge.waypoints.length > 0,
 			joins: [null, null],
+			textRoom: roomForText(edge),
 		});
 	}
 	joinLines([...spaced.values()]);
@@ -497,6 +501,17 @@ function labelledLine(
 				: points,
 		markers: [reach(edge.startMarker), reach(edge.endMarker)],
 		isJoined: [joins[0] !== null, joins[1] !== null],
+	};
+}
+
+function roomForText(edge: ChartEdge): JoinableLine['textRoom'] {
+	const { width, height } = edgeTextSize(edge);
+	if (width === 0) return { sideways: 0, upright: 0 };
+	const scale = markerScale(edge.style.strokeWidth ?? defaultStrokeWidth);
+	const marker = Math.max(MarkerLength[edge.startMarker], MarkerLength[edge.endMarker]) * scale;
+	return {
+		sideways: width + marker + lineBesideText * 2,
+		upright: height + marker + lineBesideText * 2,
 	};
 }
 
